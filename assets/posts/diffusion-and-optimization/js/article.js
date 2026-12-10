@@ -1178,10 +1178,11 @@ function figureOff() {
   // latent Adam itself (put back on the shell for its first 1,500 steps, its read-out) or latent Adam without that
   // return; the kind, the step and the warm-up of each row come from its file name.
   const tuning = get("controls.off_at_shell_tuning");
-  const chosen = "After the hand-over the run is latent Adam with an empty memory. For each K we tried two continuations on the 16 exploration runs, " +
-    "tuned latent Adam itself (put back on the shell for the first 1,500 steps, read out through its running mean) and latent Adam without that return, " +
-    "over a grid of steps and warm-ups" + (tuning && isNum(tuning.runs) ? ` (${int(tuning.runs)} settings in all, over every K)` : "") +
-    ", and report the one with the fewest steps to 66%, each once.";
+  const chosen = "After the hand-over the run is latent Adam with an empty memory. For each K we tuned two continuations on the 16 exploration runs: " +
+    "tuned latent Adam itself (put back on the shell for the first 1,500 steps, read out through its running mean; its step and warm-up chosen for that K) " +
+    "and latent Adam without that return (its step chosen for that K, its warm-up of 100 steps picked in a first pass at K = 100 and 400)" +
+    (tuning && isNum(tuning.runs) ? `; ${int(tuning.runs)} settings in all, over every K` : "") +
+    ". Each row reports the faster of the two on those runs, once.";
   document.getElementById("off-how").textContent = `Reporting seeds ${off.seeds}, the runs of Figure 1: the first K steps are the method of the post` +
     (ks.includes(0) ? " (K = 0: only the denoiser's first guess). " : ". ") + `${chosen} The settings of every row are in Appendix B.`;
   // the settings of every row, one neutral line in Appendix B
