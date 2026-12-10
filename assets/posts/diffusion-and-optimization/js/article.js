@@ -518,11 +518,11 @@ function figureRace() {
       }
     } else {
       otherNote.textContent = "The twenty held-out CIFAR-100 classes the tasks are built from, one training photo each; each task " +
-        "joins them into ten labels (classes showing people are named, not shown).";
+        "joins them into ten labels.";
       for (let c = 80; c < 100; c++) {
         const cellDiv = make("div", "pic-cell" + (c >= 90 ? " extra" : ""));
         const name = t.cifar100_names[c].replace(/_/g, " ");
-        const picture = ["baby", "boy", "girl", "man", "woman"].includes(name) ? make("div", "tile placeholder-tile", name) : tile(t.cifar100_sprite, 2 * c, name);
+        const picture = tile(t.cifar100_sprite, 2 * c, name);
         cellDiv.append(picture, make("div", "pic-word", name));
         other.appendChild(cellDiv);
       }
@@ -656,7 +656,6 @@ function figureZoo() {
   const box = document.getElementById("zoo-pictures");
   if (!pics || !pics.tasks) { box.appendChild(pendingChip()); return; }
   const t = pics.tasks;
-  const PEOPLE = new Set(["baby", "boy", "girl", "man", "woman"]);  // named, not shown
   const name = (c) => t.cifar100_names[c].replace(/_/g, " ");
   let net = 0;
   const top = make("div", "zoo-net");
@@ -675,8 +674,7 @@ function figureZoo() {
       const members = classes.filter((c) => c >= 0);
       for (const c of members.slice(0, 3)) {
         const cell = make("div", "zoo-cell");
-        if (PEOPLE.has(t.cifar100_names[c])) cell.appendChild(make("div", "tile placeholder-tile", name(c)));
-        else cell.appendChild(tile(t.cifar100_sprite, 2 * c, name(c)));
+        cell.appendChild(tile(t.cifar100_sprite, 2 * c, name(c)));
         cell.appendChild(make("div", "tile-name", name(c)));
         col.appendChild(cell);
       }
