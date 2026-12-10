@@ -1,0 +1,547 @@
+/* The post's own stylesheet, fitted to this site: the palette of the forest glass instead of the post's light and
+   dark themes, the site's font, and widths that fit the glass. Everything of the post lives inside <main>. */
+main {
+  color-scheme: dark;
+  --page: transparent;
+  --surface: #0e1512;            /* cards of the figures: opaque, so that tooltips and label halos stay readable */
+  --ink: #ebefe9;
+  --ink-2: #b7beb8;
+  --ink-3: #8f9891;
+  --grid: #232d28;
+  --axis: #3b4740;
+  --border: rgba(255, 255, 255, 0.10);
+  --link: #a9d6bc;               /* the site's accent */
+  --pending-bg: #3a2e0c;
+  --pending-ink: #f5d58a;
+  --code-bg: rgba(255, 255, 255, 0.055);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --muted: #b7beb8; --good: #53c556; --bad: #f08a83;
+  --s1-text: #5aa2f0; --s2-text: #f08a50; --s3-text: #2bc4a3;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+main { color: var(--ink); font-size: 18.5px; line-height: 1.65; }
+/* figures, tables and boxes keep the size they were drawn for */
+main figure, main .table-wrap, main details.setup, main .cards { font-size: 17px; }
+main a {
+  color: var(--link); text-decoration: underline; text-decoration-thickness: 1px;
+  text-decoration-color: rgba(169, 214, 188, 0.35); text-underline-offset: 3px; transition: text-decoration-color .15s;
+}
+main a:hover { text-decoration-color: currentColor; }
+main a:focus-visible, main button:focus-visible, main summary:focus-visible, main svg:focus-visible, main input:focus-visible {
+  outline: 2px solid var(--link); outline-offset: 2px;
+}
+code, pre { font: 0.88em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+code { background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 3px; }
+pre { background: var(--code-bg); padding: 0.9em 1em; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { background: none; padding: 0; }
+
+/* Columns: text 680px, figures up to 960px. */
+main { padding: 30px 20px 0; }
+.col, main > p, main > h2, main > h3, main > ul, main > ol, main > pre, main > .note, main > details, main > table,
+main > .variant, main > .equation, main > .wide, header.top > *, .post-foot > * {
+  max-width: 680px; margin-left: auto; margin-right: auto;
+}
+figure { max-width: 960px; margin: 2.2em auto; padding: 0; }
+h1 { font-size: 2.3em; line-height: 1.15; margin: 0.15em auto 0.25em; letter-spacing: -0.01em; }
+h2 { font-size: 1.45em; margin-top: 2.4em; border-top: 1px solid var(--grid); padding-top: 1em; }
+h3 { font-size: 1.12em; margin-top: 1.8em; }
+.secn { color: var(--ink-3); font-variant-numeric: tabular-nums; margin-right: 0.5em; }
+.tagline { font-size: 1.08em; line-height: 1.5; color: var(--ink-2); margin-top: 0; margin-bottom: 0.6em; }
+.byline { color: var(--ink-2); font-size: 0.95em; }
+.links a { margin-right: 1.2em; }
+
+button {
+  font: inherit; font-size: 0.9em; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 999px; padding: 0.2em 0.8em; cursor: pointer;
+}
+button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+/* Status and placeholders. */
+.banner {
+  background: var(--pending-bg); color: var(--pending-ink); border-radius: 6px; padding: 0.7em 1em;
+  max-width: 680px; margin: 1.2em auto; font-size: 0.95em;
+}
+.pending {
+  background: var(--pending-bg); color: var(--pending-ink); border-radius: 3px; padding: 0 0.35em;
+  font-size: 0.85em; font-weight: 600; white-space: nowrap;
+}
+.v { font-variant-numeric: tabular-nums; }
+.variant:not(.on) { display: none; }
+.summary { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.6em 1.2em; }
+.summary h2 { border: 0; margin-top: 0.6em; padding-top: 0; font-size: 1.1em; }
+.summary ul { padding-left: 1.1em; }
+.summary li { margin: 0.4em 0; }
+.note { color: var(--ink-2); font-size: 0.93em; }
+/* a displayed formula scrolls inside its own box when it is wider than the column */
+.equation { margin: 0.6em auto; overflow-x: auto; overflow-y: hidden; }
+.equation .katex-display { margin: 0.4em 0; }
+.katex { font-size: 1.12em; }
+
+/* Figures and charts. */
+.chart { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px 10px; }
+.chart h4 { margin: 0; font-size: 1em; }
+.chart .sub { margin: 0.1em 0 0.6em; color: var(--ink-2); font-size: 0.88em; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.4em 0.8em; align-items: center; margin: 0.4em 0 0.6em; font-size: 0.88em; }
+.controls .label { color: var(--ink-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3em 0.5em; margin: 0.4em 0; font-size: 0.85em; }
+.legend button { display: inline-flex; align-items: center; gap: 0.45em; border-radius: 6px; padding: 0.15em 0.55em; color: var(--ink); background: var(--surface); }
+.legend button[aria-pressed="false"] { opacity: 0.45; }
+.legend button[aria-pressed="true"] { background: var(--surface); color: var(--ink); border-color: var(--axis); }
+.key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; }
+.key.dot { width: 9px; height: 9px; border: 0; border-radius: 50%; }
+.plot { position: relative; width: 100%; }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.plot .title-y { fill: var(--ink-2); }
+.plot .gridline { stroke: var(--grid); stroke-width: 1; }
+.plot .axisline { stroke: var(--axis); stroke-width: 1; }
+.plot .threshold { stroke: var(--ink-3); stroke-width: 1; }
+.plot .crosshair { stroke: var(--ink-3); stroke-width: 1; }
+.plot .placeholder { fill: var(--pending-ink); font-size: 13px; font-weight: 600; }
+.plot .placeholder-box { fill: var(--pending-bg); }
+.plot .direct { fill: var(--ink); font-size: 12px; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12.5px; line-height: 1.45;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); white-space: normal; max-width: min(320px, 100%); z-index: 5; display: none;
+}
+.tip .row { display: flex; gap: 0.5em; align-items: center; }
+.tip strong { font-variant-numeric: tabular-nums; }
+.tip .name { color: var(--ink-2); }
+figcaption { max-width: 680px; margin: 0.6em auto 0; padding: 0 4px; color: var(--ink-2); font-size: 0.9em; line-height: 1.5; }
+figcaption strong { color: var(--ink); }
+details.setup summary { cursor: pointer; color: var(--ink-2); }
+details.setup { font-size: 0.9em; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.4em 0.9em; margin: 1em auto; }
+details.setup ul { padding-left: 1.1em; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 0.9em; width: 100%; }
+th, td { padding: 0.3em 0.6em; border-bottom: 1px solid var(--grid); text-align: left; vertical-align: top; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 0.9em; }
+.card h5 { margin: 0 0 0.3em; font-size: 1em; }
+.card .expect { color: var(--ink-2); margin: 0.2em 0 0.5em; }
+.card .src { color: var(--ink-3); font-size: 0.85em; margin-top: 0.4em; overflow-wrap: anywhere; }
+.filters { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; max-width: 420px; }
+.filters canvas { width: 100%; image-rendering: pixelated; border-radius: 2px; }
+.diagram svg { width: 100%; height: auto; display: block; }
+.diagram text { fill: var(--ink); font-size: 15px; }
+.diagram .small { fill: var(--ink-2); font-size: 13px; }
+.diagram .strong { fill: var(--ink); font-weight: 600; }
+.diagram .arrow.dashed { stroke-dasharray: 5 4; }
+.diagram .box { fill: var(--surface); stroke: var(--axis); stroke-width: 1.2; }
+.diagram .ours { fill: var(--surface); stroke: var(--s1); stroke-width: 2; }
+.diagram .arrow { stroke: var(--ink-3); stroke-width: 1.4; fill: none; marker-end: url(#arrowhead); }
+.diagram .loop { stroke: var(--s1); stroke-width: 1.6; fill: none; marker-end: url(#arrowhead-blue); }
+.diagram #arrowhead path { fill: var(--ink-3); }
+.diagram #arrowhead-blue path { fill: var(--s1); }
+.refs li { margin: 0.35em 0; font-size: 0.92em; }
+.fn { font-size: 0.75em; vertical-align: super; }
+.post-foot { margin: 4em 0 0; color: var(--ink-2); font-size: 0.9em; }
+
+@media (max-width: 720px) {
+  main { font-size: 17px; }
+  main figure, main .table-wrap, main details.setup, main .cards { font-size: 16px; }
+  h1 { font-size: 1.8em; }
+  .grid2 { grid-template-columns: 1fr; }
+  .chart { padding: 10px 10px 8px; }
+  main { padding: 18px 12px 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media print {
+  .controls { display: none; }
+  .chart { break-inside: avoid; }
+}
+@media (forced-colors: active) {
+  .key { forced-color-adjust: none; }
+}
+
+.wide.table-wrap, main > .wide { max-width: 960px; }
+.wide td:first-child { min-width: 14em; }
+.card-notes { margin: 6px 0 0; padding-left: 1.1em; font-size: 0.92em; }
+/* On a phone the method diagram keeps a readable font and scrolls sideways instead of shrinking. */
+.diagram .chart { overflow-x: auto; }
+.diagram .narrow-only { display: none; max-width: 380px; margin: 0 auto; }
+@media (max-width: 640px) { .diagram .wide-only { display: none; } .diagram .narrow-only { display: block; } }
+/* A focused bar gets the same focus ring as other controls; legend entries that are switched off stay readable. */
+.plot g.bar:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.legend button[aria-pressed="false"] { opacity: 1; color: var(--ink-2); border-style: dashed; }
+
+/* The post: date line, contents, margin notes, figures with a readout panel, play controls. */
+.dateline { color: var(--ink-3); font-size: 0.88em; margin: 0.4em auto 0; }
+details.contents { font-size: 0.95em; margin-top: 1.2em; margin-bottom: 1.2em; }
+details.contents summary { cursor: pointer; color: var(--ink-2); }
+details.contents ol { margin: 0.4em 0 0; padding-left: 1.3em; }
+details.contents li { margin: 0.15em 0; }
+.side {
+  display: block; margin: 0.6em 0 0.6em 1em; padding-left: 0.8em; border-left: 2px solid var(--grid);
+  color: var(--ink-2); font-size: 0.85em; line-height: 1.5;
+}
+@media (min-width: 1320px) {
+  .side { float: right; clear: right; width: 230px; margin: 0.2em -262px 0.8em 0; padding-left: 0.8em; }
+}
+.panel { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(220px, 1fr); gap: 16px; align-items: start; }
+.readout { border-left: 1px solid var(--grid); padding: 2px 0 2px 14px; font-size: 0.88em; min-width: 0; }
+.readout-title { font-weight: 650; margin-bottom: 0.45em; }
+.readout-row { display: flex; justify-content: space-between; gap: 0.8em; padding: 0.22em 0; border-top: 1px solid var(--grid); }
+.readout-row .name { color: var(--ink-2); display: inline-flex; align-items: center; gap: 0.45em; min-width: 0; }
+.readout-row .key { flex: none; }
+.readout-row .value { text-align: right; flex: none; max-width: 62%; }
+.readout-row strong { font-variant-numeric: tabular-nums; display: block; }
+.readout-row .remark { display: block; color: var(--ink-2); font-size: 0.92em; }
+.readout-note { color: var(--ink-2); margin: 0.6em 0 0; line-height: 1.45; }
+.controls input[type="range"] { width: min(260px, 40vw); accent-color: var(--s1); }
+.controls .play { font-weight: 600; padding: 0.25em 1em; }
+.controls.parts { gap: 0.4em; }
+@media (max-width: 1000px) {
+  .panel { grid-template-columns: 1fr; }
+  .readout { border-left: 0; border-top: 1px solid var(--grid); padding: 10px 0 0; }
+}
+.chart .what { color: var(--ink-2); font-size: 0.88em; margin: 0.6em 0 0.4em; }
+.chart .verdict { font-size: 0.88em; margin: 0.4em 0 0.2em; }
+
+/* Second draft: figure heads, the pictures, the dot chart, the side contents, the preview image. */
+.chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3em 1em; margin-bottom: 0.3em; }
+.chart-head h4 { margin: 0; }
+.chart-head .controls { margin: 0; }
+figure.hero { margin-top: 0.6em; }
+.hero .controls input[type="range"] { width: min(200px, 30vw); }
+.plot .direct-label { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.plot .label-halo { fill: var(--surface); opacity: 0.85; }
+.plot .ref-label { fill: var(--ink-2); font-size: 12px; }
+.plot .mark-label { fill: var(--ink); font-size: 12px; font-weight: 600; }
+.plot .ratio-line { stroke: var(--ink); stroke-width: 3; }
+.plot .ratio-text { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.plot .ratio-sub { fill: var(--ink-2); font-size: 12px; }
+.plot .whisker { stroke: var(--ink); stroke-width: 1.5; }
+.plot .row-label { fill: var(--ink); font-size: 13px; }
+.plot .row-hit { fill: transparent; }
+.plot g.dot-row { cursor: pointer; }
+.plot g.dot-row:hover .row-hit, .plot g.dot-row.selected .row-hit { fill: var(--grid); opacity: 0.6; }
+.plot g.dot-row:focus-visible { outline: 2px solid var(--link); }
+.plot g.bar text.direct { fill: var(--ink); }
+.also { display: flex; flex-wrap: wrap; gap: 0.3em 0.5em; align-items: center; margin: 0.2em 0 0.4em; font-size: 0.82em; }
+.also .label { color: var(--ink-2); }
+.also button { display: inline-flex; align-items: center; gap: 0.45em; border-radius: 6px; padding: 0.1em 0.55em; }
+.also button[aria-pressed="true"] { background: var(--grid); color: var(--ink); border-color: var(--ink-3); }
+.pictures { margin-top: 0.4em; max-width: 780px; }
+.pictures.off { display: none; }
+.pic-head { display: flex; align-items: center; gap: 0.5em; font-size: 0.82em; color: var(--ink-2); margin: 0.2em 0 0.35em; line-height: 1.35; }
+.pic-head .key { flex: none; }
+.pic-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.pic-class { font-size: 10.5px; color: var(--ink-2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic-cell { display: flex; flex-direction: column; gap: 3px; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; cursor: pointer; min-width: 0; }
+.pic-cell .meter { width: 100%; }
+.pic-frame { width: 100%; box-sizing: border-box; border: 2px solid transparent; border-radius: 4px; padding: 1px; }
+.pic-frame.only-ours { border-color: var(--s1); }
+.pic-cell.picked .pic-frame { outline: 2px solid var(--ink-3); outline-offset: 1px; }
+.pic-cell:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.pic-counter, .pic-answer { font-size: 0.84em; color: var(--ink); margin: 0.3em 0; line-height: 1.4; }
+.pic-answer { color: var(--ink-2); min-height: 2.8em; }
+.tile { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 2px; }
+.tile.wrong { opacity: 0.55; }
+.meter { height: 5px; background: var(--grid); border-radius: 2px; overflow: hidden; }
+.meter span { display: block; height: 100%; }
+.pic-note { grid-column: 1 / -1; font-size: 0.78em; color: var(--ink-2); margin: 0.3em 0 0.2em; }
+.zoo-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; max-width: 760px; }
+.zoo-label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.zoo-cell { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tile-name { font-size: 10.5px; color: var(--ink-2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.tile-name.more { white-space: normal; text-align: left; }
+.placeholder-tile { display: flex; align-items: center; justify-content: center; background: var(--grid); color: var(--ink-2); font-size: 10px; }
+.zoo-tests { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; margin-top: 0.8em; }
+.strip-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; }
+.dup-grid { display: grid; grid-template-columns: repeat(4, 140px); gap: 14px; }
+.dup-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.zoo-strip { margin-top: 0.4em; }
+.guess-grid { display: grid; grid-template-columns: repeat(3, max-content); gap: 6px 22px; justify-content: start; }
+.guess-grid canvas { image-rendering: pixelated; display: block; }
+.parts-detail { border-top: 1px solid var(--grid); margin-top: 0.4em; padding-top: 0.2em; }
+.readout.flat { border-left: 0; padding-left: 0; max-width: 620px; }
+.draft-note { color: var(--ink-2); }
+.side-contents { display: none; }
+@media (min-width: 1760px) {
+  /* a small glass card to the left of the page; it sits outside <main>, so it wears the site's own colours */
+  .side-contents.on {
+    display: block; position: fixed; top: 96px; left: calc(50% - 620px - 244px); width: 220px; padding: 14px 18px;
+    font-size: 14.5px; line-height: 1.4; color: var(--muted);
+    background: rgba(10, 16, 13, 0.66); -webkit-backdrop-filter: blur(28px) saturate(1.35); backdrop-filter: blur(28px) saturate(1.35);
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px;
+  }
+  .side-contents ol { padding-left: 1.2em; margin: 0.3em 0; }
+  .side-contents li { margin: 0.35em 0; }
+  .side-contents .side-title { font-weight: 650; margin: 0; color: var(--fg); }
+  .side-contents a { color: var(--muted); transition: color .15s; }
+  .side-contents a:hover { color: var(--fg); }
+}
+@media (max-width: 720px) {
+  .zoo-tests { grid-template-columns: 1fr; }
+  .pic-grid { gap: 3px; }
+  .pic-frame { border-width: 1.5px; padding: 0; }
+  .zoo-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dup-grid { grid-template-columns: repeat(2, 140px); }
+  .chart-head .controls { width: 100%; }
+}
+
+
+.plot .row-label { fill: var(--ink); font-size: 13px; }
+#figure-cost { max-width: 960px; }
+/* Margin notes below 1240 px: shown after their paragraph (a copy made by the page), never inside a sentence. */
+.side-after { display: block; margin: -0.4em auto 1em; padding-left: 0.8em; border-left: 2px solid var(--grid);
+  color: var(--ink-2); font-size: 0.85em; line-height: 1.5; max-width: 660px; }
+@media (max-width: 1319px) { main p > .side { display: none; } }
+@media (min-width: 1320px) { .side-after { display: none; } }
+/* Figure 1: the button with the other lines. */
+.also .more { font-weight: 600; }
+.also .more-list { display: inline-flex; flex-wrap: wrap; gap: 0.3em 0.5em; }
+.also .more-list[hidden] { display: none; }
+/* Lines named in a list under a chart (Figure 3 on a phone, the key of Figure 6). */
+.line-list { display: none; flex-wrap: wrap; gap: 0.2em 1.2em; font-size: 0.82em; color: var(--ink-2); margin: 0.3em 0; }
+.line-list.always { display: flex; }
+.line-item { display: inline-flex; align-items: center; gap: 0.45em; }
+@media (max-width: 519px) { .line-list { display: flex; } }
+/* Figure 4: the toy. */
+.toy-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1em; align-items: center; }
+@media (max-width: 760px) { .toy-grid { grid-template-columns: minmax(0, 1fr); } }
+.toy { touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.toy svg { display: block; width: 100%; height: auto; }
+.toy text { font-size: 12.5px; }
+.toy .direct-label { font-weight: 600; }
+.toy .toy-contour { fill: none; stroke: var(--ink-3); stroke-width: 1; opacity: 0.55; }
+.toy .toy-zoo { fill: var(--ink-3); opacity: 0.5; }
+.toy .toy-min { stroke: var(--ink); stroke-width: 2; }
+.toy .toy-start { fill: none; stroke: var(--ink); stroke-width: 2; }
+.toy .label-halo { fill: var(--surface); opacity: 0.85; }
+.toy-readout { display: flex; flex-direction: column; gap: 0.2em; font-size: 0.86em; color: var(--ink-2); margin: 0.4em auto 0; max-width: 760px; }
+.toy-row { display: inline-flex; align-items: center; gap: 0.5em; }
+/* Figure 6: the ratio chart beside the bars. */
+.finish-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 760px) { .finish-grid { grid-template-columns: 1fr; } }
+/* Figures 7 and 8: group titles, the reference line of a group, label halos. */
+.plot .group-title { fill: var(--ink); font-size: 13px; font-weight: 650; }
+.plot .group-ref { stroke: var(--s2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.plot .ref-label.strong { font-weight: 600; }
+.plot .label-halo { fill: var(--surface); opacity: 0.9; }
+.plot g.dot-row:hover .row-hit { fill: var(--grid); opacity: 0.4; }
+.plot text.direct { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.plot .ref-label, .plot .mark-label { paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Third draft. */
+/* The kicker above the title. */
+.kicker { color: var(--ink-3); font-size: 0.95em; font-weight: 600; letter-spacing: 0.02em; margin: 0.6em auto 0; }
+header.top h1 { margin-top: 0.15em; }
+/* A collapsible "How this was measured" under a caption. */
+figcaption details.how { margin-top: 0.3em; }
+figcaption details.how summary { cursor: pointer; color: var(--ink-2); font-size: 0.95em; }
+figcaption details.how p { margin: 0.3em 0 0; }
+/* Figure 1: the hero is wider, so that ten pictures in a row are at least 96 px each. */
+figure.hero { max-width: 1140px; }
+figure.hero figcaption { max-width: 680px; }
+.pictures { max-width: none; position: relative; }
+.pic-halves { display: grid; grid-template-columns: calc(50% + 38px) minmax(0, 1fr); gap: 6px; }  /* equal tiles: the first half also holds the 76 px row names */
+.pic-halves .pic-grid { grid-template-columns: 76px repeat(5, minmax(0, 1fr)); gap: 4px 6px; align-items: start; }
+.pic-halves .pic-grid + .pic-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pic-halves .pic-grid + .pic-grid .pic-row-name { display: none; }
+.pic-row-name { font-size: 12px; font-weight: 650; line-height: 1.25; align-self: center; padding-bottom: 16px; }
+.pic-class { font-size: 12px; white-space: normal; }
+.pic-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: default; }
+.pic-frame { border: 3px solid transparent; border-radius: 4px; padding: 1px; }
+.pic-frame.right { border-color: var(--frame); }
+.tile.wrong { opacity: 0.5; }
+.pic-word { font-size: 12px; text-align: center; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.pic-word.wrong { color: var(--ink-3); }
+.meter { height: 6px; }
+.pic-legend { display: none; gap: 0.2em 1em; flex-wrap: wrap; font-size: 0.8em; margin: 0 0 0.3em; }
+.pic-counter { min-height: 2.8em; }
+.pic-off { display: none; position: absolute; top: 3em; left: 0; right: 0; text-align: center; color: var(--ink-2); font-size: 0.9em; }
+.pictures.off { display: block; }
+.pictures.off .pic-body, .pictures.off .pic-counter { visibility: hidden; }
+.pictures.off .pic-off { display: block; }
+@media (max-width: 1000px) {
+  /* each method's row of ten becomes two rows of five; the halves stack, the legend names the rows */
+  .pic-halves { grid-template-columns: 1fr; gap: 10px; }
+  .pic-halves .pic-grid, .pic-halves .pic-grid + .pic-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pic-row-name { display: none; }
+  .pic-legend { display: flex; }
+  .pic-halves .pic-grid { max-width: 560px; }
+}
+/* Figure 1 on a phone: the chart starts within the first screen. */
+@media (max-width: 520px) {
+  header.top h1 { font-size: 1.45em; line-height: 1.2; }
+  .tagline { font-size: 0.9em; line-height: 1.42; }
+  .hero .chart-head h4 { font-size: 0.95em; }
+  .hero .controls { gap: 0.3em 0.4em; font-size: 0.9em; }
+  .hero .controls .play { padding: 0.2em 0.6em; }
+}
+/* The method diagram. */
+.diagram .blue { fill: var(--s1-text); font-size: 14px; font-weight: 600; }
+svg.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+#figure-loop { max-width: 960px; }
+#figure-loop .narrow-only { max-width: 340px; }
+@media (max-width: 640px) { #figure-loop .wide-only { display: none; } #figure-loop .narrow-only { display: block; } }
+/* Figure 2: names of classes wrap instead of being cut. */
+.zoo-cell .tile-name { white-space: normal; overflow-wrap: anywhere; }
+/* Figure 8: a short grey line under the name of each row. */
+.plot .row-sub { fill: var(--ink-3); font-size: 11.5px; }
+/* Figure 9: the one-time preparation under the bars. */
+.chart .prep { font-size: 0.85em; color: var(--ink-2); margin: 0.2em 0 0; }
+/* Appendix C. */
+.refs { font-size: 0.95em; }
+.guess-grid .pic-class { white-space: normal; }
+.guess-grid { grid-template-columns: repeat(3, min-content); }
+.side-contents a.current { color: var(--fg); font-weight: 650; }
+/* Figure 5: one network's filters, one row per stage. */
+.guess-rows { display: grid; grid-template-columns: 160px max-content; gap: 8px 10px; align-items: center; justify-content: start; }
+.guess-rows .pic-class { text-align: left; white-space: normal; font-size: 12.5px; }
+.guess-rows canvas { image-rendering: pixelated; display: block; }
+@media (max-width: 519px) { .guess-rows { grid-template-columns: max-content; gap: 2px; } .guess-rows .pic-class { margin-top: 6px; } }
+
+/* Figure 1, round 4: 30 pictures in columns by class, two answer lines under each; wrong answers crossed out. */
+.pic-rule { font-size: 0.86em; color: var(--ink-2); margin: 0.6em 0 0.4em; line-height: 1.45; }
+.pic-key { font-weight: 650; }
+.pic-key.wrong { color: var(--ink-3); font-weight: 400; }
+.pic-grid30, .pic-other { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px 8px; align-items: start; }
+.pic-grid30 .pic-class { font-size: 12px; font-weight: 650; color: var(--ink-2); text-align: center; }
+.pic-grid30 .pic-word, .pic-other .pic-word { font-size: 12px; text-align: center; line-height: 1.3; color: var(--right, var(--ink-2));
+  font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic-grid30 .pic-word.wrong { color: var(--ink-3); font-weight: 400; text-decoration: line-through; }
+.pic-other .pic-word { font-weight: 400; white-space: normal; }
+.pic-grid30 .tile, .pic-other .tile { opacity: 1; }
+@media (max-width: 700px) {
+  .pic-grid30, .pic-other { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 6px; }
+  .pic-grid30 .pic-class { display: none; }
+}
+.table-wrap th:first-child, .table-wrap td:first-child { min-width: 12em; }
+.tagline.price { font-size: 0.98em; margin-top: -0.3em; }
+.runs-table td, .runs-table th { vertical-align: top; text-align: left; font-size: 0.9em; }
+/* the first screen: title, two short lines and the chart with its axis fit at 1024×768 and 375×667 */
+header.top h1 { font-size: 1.9em; }
+@media (max-width: 600px) {
+  .kicker { display: none; }
+  header.top h1 { font-size: 1.3em; line-height: 1.18; }
+  .tagline, .tagline.price { font-size: 0.86em; line-height: 1.38; margin-bottom: 0.4em; }
+  .hero .chart-head h4 { margin-bottom: 0.2em; }
+}
+.appendix-item { list-style: none; margin-left: -1.2em; }
+#level-guess { font-size: 0.86em; color: var(--ink-2); line-height: 1.45; margin-top: 0.5em; }
+
+/* Round 5. Figure 1: the chart and the pictures side by side on a wide screen, stacked on a narrow one. */
+.race-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6em 1.4em; align-items: start; }
+@media (min-width: 1000px) { .race-body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+.race-task-line { font-size: 0.86em; color: var(--ink-2); margin: 0 0 0.2em; min-height: 1.4em; }
+.plot .ratio-tick { stroke: var(--ink); stroke-width: 1; }
+.pic-score { margin: 0 0 0.5em; line-height: 1.3; }
+.pic-score-head { font-size: 0.82em; color: var(--ink-2); margin-bottom: 0.15em; }
+.pic-score-line { font-size: 1.05em; }
+.pic-score-line strong { font-size: 1.35em; font-variant-numeric: tabular-nums; }
+.race-body .pic-grid30, .race-body .pic-other { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 6px; max-width: 360px; }
+.pic-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; margin-top: 2px; }
+.pic-bar { height: 5px; border-radius: 2px; background: var(--grid); }
+.pic-bar.on { background: var(--on); }
+.race-body .pic-rule { margin: 0.5em 0 0.2em; font-size: 0.82em; }
+.pic-all { display: none; font-size: 0.85em; margin-top: 0.3em; }
+@media (max-width: 999px) {
+  /* ten pictures, one per class, in two rows; the other twenty behind a button */
+  .race-body .pic-grid30, .race-body .pic-other { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 520px; }
+  .pictures:not(.all) .pic-cell.extra { display: none; }
+  .pic-all { display: inline-block; }
+}
+.pic-other .pic-word { font-size: 11.5px; line-height: 1.25; }
+.toy-verdict { color: var(--ink); font-weight: 650; }
+/* Figure 6: one small race per dataset. */
+.other-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8em 1.4em; }
+@media (max-width: 760px) { .other-grid { grid-template-columns: minmax(0, 1fr); } }
+.other-head { font-size: 0.88em; margin: 0 0 0.2em; color: var(--ink-2); }
+.other-head strong { color: var(--ink); }
+.other-head .other-ratio { color: var(--s1-text); }
+.other-head .other-ratio { display: block; }
+
+/* Round 6. Figure 1: the answer of each method as a word under every picture, and a tooltip of its own. */
+.race-body .pic-grid30 { max-width: 410px; gap: 8px 6px; }
+.pic-said { font-size: 0.72em; line-height: 1.25; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic-tip { position: absolute; z-index: 5; max-width: 300px; padding: 6px 8px; font-size: 0.8em; line-height: 1.35;
+  background: var(--surface); border: 1px solid var(--grid); border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
+.pic-tip-head { font-weight: 650; color: var(--ink); margin-bottom: 2px; }
+.pic-other .pic-word, .race-body .pic-other .pic-word { white-space: normal; overflow: visible; }
+.race-rival { color: var(--s2-text); }
+.finish-runs-note { font-size: 0.82em; color: var(--ink-2); margin: 0.2em 0 0.4em; }
+/* pressed buttons of the extra lines: a tint and a border in the colour of their line */
+#race-also .more-list button[aria-pressed="true"] { border-color: var(--line); background: color-mix(in srgb, var(--line) 15%, transparent); }
+.zoo-dup summary { cursor: pointer; font-size: 0.86em; color: var(--ink-2); }
+.ctl-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#off-rows { margin-bottom: 0.6em; }
+.plot .row-label.strong { font-weight: 700; }
+/* Round 7. Figure 8: the share of the lead kept, the name of the picked curve. */
+.plot .keeps { fill: var(--ink-3); font-size: 12px; }
+.plot .direct-label.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.off-pick { font-size: 0.86em; color: var(--ink-2); margin: 0.2em 0 0; min-height: 0; }
+.off-pick:empty { display: none; }
+/* Figure 9: four blocks of first-layer filters. */
+.guess-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start; gap: 10px 8px; max-width: 760px; margin: 0.4em auto 0; }
+.guess-block { text-align: center; }
+.guess-filters { width: 100%; max-width: 132px; height: auto; aspect-ratio: 1; image-rendering: pixelated; display: block; margin: 0 auto 4px; background: var(--surface); }
+.guess-title { font-size: 0.82em; color: var(--ink); line-height: 1.3; }
+.guess-note { font-size: 0.78em; color: var(--ink-2); }
+.guess-arrow { align-self: start; margin-top: 50px; color: var(--ink-3); font-size: 1.4em; }
+@media (max-width: 600px) { .guess-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .guess-arrow { display: none; } }
+/* tables cut off on the right: a shadow at the edge while there is more to scroll, and "scroll →" on a narrow screen */
+.table-wrap.more-right { box-shadow: inset -22px 0 16px -16px rgba(0, 0, 0, 0.28); }
+@media (max-width: 600px) { .table-wrap.scrolls::before { content: "scroll →"; display: block; position: sticky; left: 0; font-size: 0.78em; color: var(--ink-3); margin-bottom: 2px; } }
+/* The title: large and heavy, wider than the text column (same left edge); its two nouns wear the colours of the
+   two curves of Figure 1. */
+header.top h1 {
+  font-size: clamp(2.2rem, 3.6vw, 3rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.03em;
+  text-wrap: balance; max-width: none;
+  margin: 0.25em max(0px, calc((100% - 680px) / 2 - 240px)) 0.4em max(0px, calc((100% - 680px) / 2));
+}
+header.top h1 .t-diff { color: var(--s1-text); }
+header.top h1 .t-opt { color: var(--s2-text); }
+@media (max-width: 600px) {
+  header.top h1 { font-size: 1.75rem; line-height: 1.08; }
+}
+
+/* Round 7, owner: everything centred and tidy. */
+.zoo-grid { max-width: none; }  /* the zoo network's labels fill the width of the card */
+@media (max-width: 999px) {
+  /* stacked under the chart, the pictures fill the card: one column per class, all thirty in three rows */
+  .race-body .pic-grid30, .race-body .pic-other { grid-template-columns: repeat(10, minmax(0, 1fr)); max-width: none; }
+  .pictures:not(.all) .pic-cell.extra { display: flex; }
+  .pic-all { display: none; }
+}
+@media (max-width: 599px) {
+  .race-body .pic-grid30, .race-body .pic-other { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pictures:not(.all) .pic-cell.extra { display: none; }
+  .pic-all { display: inline-block; }
+}
+#figure-finish > .chart > .controls { justify-content: center; }
+#figure-finish .ctl-group:not(:last-child) { flex-wrap: nowrap; }  /* "Runs" and "Task" stay with their buttons */
+#figure-finish .ctl-group { justify-content: center; }
+#parts-table table, #budget-table table { font-size: 0.85em; }
+.math-nowrap { white-space: nowrap; }
+
+/* ===== On this site ===== */
+/* the glass is as wide as the widest figure; on smaller windows it keeps a narrow margin */
+.layout-interactive .shell { max-width: 1240px; }
+@media (max-width: 1319px) { .layout-interactive .shell { width: calc(100% - 32px); } }
+@media (max-width: 520px) { .layout-interactive .shell { width: calc(100% - 20px); } }
+/* class names that the site's own stylesheet also uses (.name on the About page, .bar in the header): inside the
+   post they are the post's */
+main .name { font-size: inherit; font-weight: inherit; line-height: inherit; letter-spacing: normal; white-space: normal; margin: 0; }
+main svg .bar { display: inline; width: auto; max-width: none; margin: 0; padding: 0; }
+@media (max-width: 600px) { header.top h1 { font-size: 1.85rem; line-height: 1.1; } }
+.dateline { font-size: 0.92em; color: var(--ink-2); }
+.tagline { font-size: 1.1em; }
+h2 { font-size: 1.6em; font-weight: 700; line-height: 1.25; letter-spacing: -0.018em; border-top-color: var(--border); }
+h3 { font-size: 1.22em; font-weight: 650; letter-spacing: -0.01em; }
+main strong { font-weight: 650; }
+main > p strong, main > ul strong { color: #fff; }
+/* boxes echo the rounded glass */
+.chart, .summary, .card { border-radius: 12px; }
+main pre { background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; }
+.tip, .pic-tip { box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+.table-wrap.more-right { box-shadow: inset -22px 0 16px -16px rgba(0, 0, 0, 0.55); }

@@ -24,3 +24,5 @@
   });
 </script>
 {% endif %}
+{% for style in page.styles %}<link rel="stylesheet" href="{{ style | relative_url }}">
+{% endfor %}

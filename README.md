@@ -22,6 +22,20 @@ Blog and About page. Plain Jekyll, built by GitHub Pages on every push; no build
 
 Drafts go to `_drafts/` (no date in the file name); they are never published.
 
+## Interactive posts
+
+A post with figures that are drawn in the browser is an HTML file with `layout: interactive`
+(`_posts/2026-12-10-diffusion-and-optimization.html`). The site gives it the header, the footer and a wider glass;
+everything else is the post's own:
+
+| what | where |
+|---|---|
+| text | the post file itself (HTML). Numbers are not typed: `<x-n k="...">` takes its value from the data file when the page opens |
+| stylesheets | listed in the front matter under `styles`; the post's own is `assets/posts/<short-title>/post.css` |
+| data behind every number and figure | `assets/posts/<short-title>/data/bundle.js` |
+| figures and filled-in sentences | `assets/posts/<short-title>/js/article.js` (charts: `js/charts.js`) |
+| pictures | `assets/posts/<short-title>/img/` |
+
 ## Edit the About page
 
 | what | where |

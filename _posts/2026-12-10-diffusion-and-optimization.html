@@ -1,0 +1,756 @@
+---
+layout: interactive
+title: "Diffusion and optimization have more in common than meets the eye"
+description: >-
+  A small CNN reaches its target on CIFAR-10, a dataset our diffusion model of weights was never trained on, in 2.4× fewer steps than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.
+excerpt: >-
+  A small CNN reaches its target on CIFAR-10, a dataset our diffusion model of weights was never trained on, in 2.4× fewer steps than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.
+tags: [generative-models, weight-space, optimization]
+image: /assets/posts/diffusion-and-optimization/img/preview.png
+math: false        # the post draws its formulas itself, after its numbers are filled in
+styles:
+  - /assets/katex/katex.min.css
+  - /assets/posts/diffusion-and-optimization/post.css
+---
+<!--
+  An interactive post: the page below is HTML, not Markdown. Text is edited right here.
+  Numbers are not typed in the text: <x-n k="..."> takes its value from data/bundle.js when the page opens, and
+  elements with an id (captions, verdicts, charts) are filled by js/article.js. Files: /assets/posts/diffusion-and-optimization/
+-->
+<header class="top">
+  <p class="dateline"><x-n k="meta.date" f="text"></x-n> · <x-n k="meta.authors" f="text"></x-n><span id="header-links"></span></p>
+  <h1 id="title"><span class="t-diff">Diffusion</span> and <span class="t-opt">optimization</span> have more in common than meets the eye</h1>
+  <p class="tagline">A small CNN reaches its target on CIFAR-10, a dataset our diffusion model of weights was never
+    trained on, in <x-n k="results.tasks.cifar10.rows.ours_300_adam.against_bar.test.66.ratio" f="x1"></x-n> fewer steps
+    than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every
+    step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.</p>
+</header>
+
+
+<figure id="figure-race" class="hero" aria-labelledby="race-title">
+  <div class="chart">
+    <div class="chart-head">
+      <h4 id="race-title">Figure 1: The race</h4>
+      <div class="controls">
+        <button id="race-play" type="button" class="play">▶ Play from step 0</button>
+        <input type="range" id="race-step" min="0" max="3000" step="10" value="3000" aria-label="Step" aria-describedby="race-step-value">
+        <span id="race-step-value" class="v"></span>
+        <span role="group" aria-label="Task" id="race-task"></span>
+      </div>
+    </div>
+    <div class="race-body">
+      <div class="race-left">
+        <p class="race-task-line" id="race-task-line"></p>
+        <div class="plot" id="race-plot"></div>
+        <div class="also" id="race-also"></div>
+      </div>
+      <div class="pictures" id="race-pictures"></div>
+    </div>
+  </div>
+  <figcaption><strong id="race-lead"></strong> Blue: through the denoiser. <span id="race-hint">Hover the chart or press
+    Play: the pictures follow the step.</span>
+    <details class="how"><summary>How this was measured</summary>
+      <p>A <strong>step</strong> is one gradient on a mini-batch of 128 images. Thick lines: the median of the runs at
+        every step; thin lines: single runs; a dot on the target line: the step at which one run first reaches it; the
+        tick with a number: the median of those steps. Each pair of runs starts from the same random network and sees
+        the same mini-batches. The denoiser is the larger of our two, called 300M. CIFAR-10 and SVHN show the reporting
+        runs, which took part in no choice of settings; the held-out classes show the fresh runs, one task per run,
+        whose targets (50–63%) were written down before they ran, at the 60% target used for these tasks throughout
+        (Appendix B). For scale, on CIFAR-10 Adam on the weights with a tuned step needs
+        <x-n k="baselines.authors.steps_to_66.adam_weights_lr_0_006" f="int"></x-n> steps to 66% (Theta post).</p>
+    </details></figcaption>
+</figure>
+
+<section class="summary col" aria-labelledby="tldr">
+  <h2 id="tldr">TLDR</h2>
+  <ul>
+    <li><strong>What it is.</strong> The denoiser of a diffusion model trained on a zoo of small trained CNNs. At every
+      step it turns the optimizer's variable into a guess of a trained network, and the task gradient flows back through
+      it. Adam takes the step; the denoiser decides where it lands.</li>
+    <li><strong>At work on every step.</strong> <span id="tldr-off">The steps are saved by the denoiser at work during
+      the whole run (<a href="#every-step">section 5</a>).</span></li>
+    <li><strong>On every task.</strong> Across <x-n k="derived.task_count" f="word"></x-n> image tasks, the run through
+      the denoiser got there first in <x-n k="derived.pairs_first" f="int"></x-n> of
+      <x-n k="derived.pairs_total" f="int"></x-n> pairs of runs, on <x-n k="derived.untuned_count" f="word"></x-n> of them
+      with the settings of CIFAR-10 left untouched (SVHN and <a href="#figure-other">Figure 6</a>).</li>
+  </ul>
+</section>
+
+<details class="contents col" id="contents">
+  <summary><strong>Contents</strong> (6 sections and an appendix)</summary>
+  <ol>
+    <li><a href="#theta">What are we racing?</a></li>
+    <li><a href="#model">What does the model know?</a></li>
+    <li><a href="#loop">How does a denoiser train a network?</a></li>
+    <li><a href="#results">How many steps does it save?</a></li>
+    <li><a href="#every-step">Not an initializer</a></li>
+    <li><a href="#conclusion">What next?</a></li>
+    <li class="appendix-item"><a href="#appendix-a">Appendix A: the method in full</a></li>
+    <li class="appendix-item"><a href="#appendix-b">Appendix B: setup, run sets, all the numbers</a></li>
+  </ol>
+</details>
+
+<p>On December 8, 2026, <a href="https://weightspacelabs.ai/">Weight Space Labs</a> released
+<a href="https://weightspacelabs.ai/theta/">Theta: A Foundation Model of Neural Networks</a> (Knyazev, Lutz, Falk, Jin
+and colleagues): an autoencoder that encodes a network's weights into latent codes and decodes them back into working
+weights. One of its results: Adam trains a small CNN in fewer steps on Theta's latent codes than on the weights
+themselves. I have worked on weight VAEs for a long time, and I am very glad they released a model this good.</p>
+
+<p>Theta knows what <em>weights</em> look like. We asked: what if the optimizer also knew what <em>trained</em> weights
+look like?</p>
+
+<h2 id="theta"><span class="secn">1</span>What are we racing?</h2>
+
+<p>The task is the one of the <a href="https://weightspacelabs.ai/theta/#res-lopt">Theta post</a>: train a small CNN,
+three convolutions and a linear layer, on CIFAR-10, and count the gradient steps until test accuracy reaches 66%, the
+target used for this task in <a href="https://arxiv.org/abs/2409.04434">earlier work on learned optimizers</a>.</p>
+
+<p>We race Theta's own trick, Adam on its latent codes. We tuned its step and averaging first; this
+<strong>tuned latent Adam</strong> is the orange line in every figure, and it is faster than its published setting
+(<a href="#appendix-b">Appendix B</a>).</p>
+
+<h2 id="model"><span class="secn">2</span>What does the model know?</h2>
+
+<p>The training data is a <strong>zoo</strong>: copies of our CNN, each trained on its own ten-label task whose every
+label is one, two, four or eight random CIFAR-100 classes. A fifth of the classes is held out, and CIFAR-10 is never used: no images, no labels, no networks
+trained on it.</p>
+
+<figure id="figure-zoo" aria-labelledby="zoo-title">
+  <div class="chart">
+    <div class="chart-head">
+      <h4 id="zoo-title">Figure 2: What the zoo networks were trained on</h4>
+      <div class="controls"><button id="zoo-next" type="button">Another zoo network ↻</button></div>
+    </div>
+    <div id="zoo-pictures"></div>
+  </div>
+  <figcaption><strong>Each zoo label is one, two, four or eight random CIFAR-100 classes, so the zoo's tasks range from
+    plain ten-class problems to coarse mixtures; none of them is CIFAR-10.</strong> Each column is one label of one zoo network, one training photo per class (classes showing people
+    are named, not shown).</figcaption>
+</figure>
+
+<p>On this zoo we trained a diffusion model whose denoiser is a transformer over Theta's latent codes, in two sizes,
+called <strong>30M</strong> and <strong>300M</strong> after their parameter counts (<a href="#appendix-a">Appendix A</a>).</p>
+
+<h2 id="loop"><span class="secn">3</span>How does a denoiser train a network?</h2>
+
+<p>The denoiser takes no steps of its own: at every step it only says which trained network the current point looks
+like. No reverse process, no noise schedule, no chain. One step of the loop:</p>
+
+<figure id="figure-loop" class="diagram" aria-labelledby="loop-title">
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker>
+      <marker id="arrowhead-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker>
+    </defs>
+  </svg>
+  <div class="chart">
+    <h4 id="loop-title">The method in one picture</h4>
+    <svg class="wide-only" viewBox="0 0 940 200" role="img" aria-label="The variable y goes into the denoiser at one fixed noise level; its guess of a trained network is decoded by Theta into the CNN's weights; the loss on a mini-batch is computed; the gradient goes back through all of it to y.">
+      <rect class="box" x="6" y="40" width="96" height="60" rx="8"></rect>
+      <text x="54" y="66" text-anchor="middle" class="strong">y</text>
+      <text x="54" y="86" text-anchor="middle" class="small">the variable</text>
+      <rect class="ours" x="140" y="40" width="170" height="60" rx="8"></rect>
+      <text x="225" y="66" text-anchor="middle" class="strong">Denoiser</text>
+      <text x="225" y="86" text-anchor="middle" class="small">one fixed noise level</text>
+      <rect class="box" x="348" y="40" width="150" height="60" rx="8"></rect>
+      <text x="423" y="66" text-anchor="middle" class="strong">Its guess</text>
+      <text x="423" y="86" text-anchor="middle" class="small">a trained network?</text>
+      <rect class="box" x="536" y="40" width="130" height="60" rx="8"></rect>
+      <text x="601" y="66" text-anchor="middle" class="strong">Theta decoder</text>
+      <text x="601" y="86" text-anchor="middle" class="small">frozen</text>
+      <rect class="box" x="704" y="40" width="96" height="60" rx="8"></rect>
+      <text x="752" y="66" text-anchor="middle" class="strong">CNN</text>
+      <text x="752" y="86" text-anchor="middle" class="small">weights</text>
+      <rect class="box" x="838" y="40" width="96" height="60" rx="8"></rect>
+      <text x="886" y="66" text-anchor="middle" class="strong">Loss</text>
+      <text x="886" y="86" text-anchor="middle" class="small">128 images</text>
+      <path class="arrow" d="M102,70 H138"></path>
+      <path class="arrow" d="M310,70 H346"></path>
+      <path class="arrow" d="M498,70 H534"></path>
+      <path class="arrow" d="M666,70 H702"></path>
+      <path class="arrow" d="M800,70 H836"></path>
+      <path class="loop" d="M886,100 V150 H54 V104"></path>
+      <text x="470" y="172" text-anchor="middle" class="blue">gradient back to y, through the CNN, the decoder and the denoiser</text>
+      <text x="470" y="192" text-anchor="middle" class="small">then one step on y: Adam, or the fixed-length step</text>
+    </svg>
+    <svg class="narrow-only" viewBox="0 0 340 500" role="img" aria-label="The same loop, from top to bottom: y, the denoiser at one fixed noise level, its guess, the Theta decoder, the CNN's weights, the loss; the gradient goes back up to y.">
+      <rect class="box" x="20" y="8" width="210" height="54" rx="8"></rect>
+      <text x="125" y="31" text-anchor="middle" class="strong">y</text>
+      <text x="125" y="50" text-anchor="middle" class="small">the variable</text>
+      <rect class="ours" x="20" y="88" width="210" height="54" rx="8"></rect>
+      <text x="125" y="111" text-anchor="middle" class="strong">Denoiser</text>
+      <text x="125" y="130" text-anchor="middle" class="small">one fixed noise level</text>
+      <rect class="box" x="20" y="168" width="210" height="54" rx="8"></rect>
+      <text x="125" y="191" text-anchor="middle" class="strong">Its guess</text>
+      <text x="125" y="210" text-anchor="middle" class="small">a trained network?</text>
+      <rect class="box" x="20" y="248" width="210" height="54" rx="8"></rect>
+      <text x="125" y="271" text-anchor="middle" class="strong">Theta decoder</text>
+      <text x="125" y="290" text-anchor="middle" class="small">frozen</text>
+      <rect class="box" x="20" y="328" width="210" height="54" rx="8"></rect>
+      <text x="125" y="360" text-anchor="middle" class="strong">CNN weights</text>
+      <rect class="box" x="20" y="408" width="210" height="54" rx="8"></rect>
+      <text x="125" y="431" text-anchor="middle" class="strong">Loss</text>
+      <text x="125" y="450" text-anchor="middle" class="small">on 128 images</text>
+      <path class="arrow" d="M125,62 V86"></path>
+      <path class="arrow" d="M125,142 V166"></path>
+      <path class="arrow" d="M125,222 V246"></path>
+      <path class="arrow" d="M125,302 V326"></path>
+      <path class="arrow" d="M125,382 V406"></path>
+      <path class="loop" d="M230,435 H290 V35 H234"></path>
+      <text x="312" y="235" text-anchor="middle" class="blue" transform="rotate(-90 312 235)">gradient back to y</text>
+      <text x="125" y="490" text-anchor="middle" class="small">then one step on y</text>
+    </svg>
+  </div>
+</figure>
+
+<p>The optimizer moves a variable \(y\). The denoiser reads \(y\) as a noisy sketch of a trained network
+and answers with its best guess; the noise level it is told to assume is fixed once, and no noise is ever added. The
+CNN is evaluated at that guess, and the gradient flows back through the denoiser to \(y\). That is the whole
+method. Here is the same loop in two dimensions, where the denoiser can be computed exactly:</p>
+
+<figure id="figure-toy" aria-labelledby="toy-title">
+  <div class="chart">
+    <div class="chart-head">
+      <h4 id="toy-title">Figure 3: A toy in two dimensions</h4>
+      <div class="controls">
+        <label class="label" for="toy-level">Noise level</label>
+        <input type="range" id="toy-level" min="0" max="7" step="1" value="5" aria-describedby="toy-level-value">
+        <span id="toy-level-value" class="v"></span>
+        <button id="toy-reset" type="button">Reset the start</button>
+      </div>
+    </div>
+    <div class="toy-grid">
+      <div class="toy" id="toy-plot"></div>
+      <div class="plot" id="toy-loss"></div>
+    </div>
+    <p class="toy-readout" id="toy-readout" aria-live="polite"></p>
+  </div>
+  <figcaption><strong>From a start beside a narrow curved valley, the path through the denoiser reaches a low loss
+    first.</strong> Grey dots: a zoo of solutions. Drag the start or the noise level: the line under the charts says who
+    gets there first.
+    <details class="how"><summary>How this was computed</summary>
+      <p>The denoiser is exact: the posterior mean of a mixture of small Gaussians on the dots. The valley is 100 times
+        steeper across the arc than along it; every gradient carries noise, as a mini-batch gradient does. Each method
+        gets its own best step size of 13 (0.002 to 8.192, doubling), tuned again for every noise level and start; the
+        second chart is the mean loss of 16 noisy runs. The descent is plain, not Adam, and there is no decoder.
+        Parameters in <a href="#appendix-a">Appendix A</a>.</p>
+    </details></figcaption>
+</figure>
+
+<p>Two things happen at once. The network being evaluated is always one the denoiser considers a plausible trained
+network. And the gradient that reaches \(y\) has passed back through the denoiser, which damps the directions it
+would erase anyway and lets the step grow along the ones in which trained networks differ. The real loop needs both
+(<a href="#every-step">section 5</a>). The one new knob is how much denoising:</p>
+
+<figure id="figure-level" aria-labelledby="level-title">
+  <div class="chart">
+    <div class="chart-head">
+      <h4 id="level-title">Figure 4: How much denoising?</h4>
+      <div class="controls">
+        <label class="label" for="level-slider">Noise level</label>
+        <input type="range" id="level-slider" min="0" max="7" step="1" value="5" aria-describedby="level-value">
+        <span id="level-value" class="v"></span>
+      </div>
+    </div>
+    <div class="panel">
+      <div><p class="race-task-line">30M denoiser, 16 exploration runs of CIFAR-10</p>
+      <div class="plot" id="level-plot"></div></div>
+      <div class="readout" id="level-readout"></div>
+    </div>
+    <div id="level-guess"></div>
+  </div>
+  <figcaption><strong>A moderate amount of denoising works best: too little or too much slows the run.</strong> Steps to
+    66% for each noise level. Drag the slider: the line under the chart shows the denoiser's guess for a random network.
+    <details class="how"><summary>How this was measured</summary>
+      <p>Median of 16 exploration runs (seeds 3001–3016, on which the method and the noise level were chosen); Adam step
+        0.05. At the best level the run takes <x-n k="derived.level_vs_none" f="x2"></x-n> fewer steps than with no
+        denoiser, and <x-n k="derived.level_vs_bar" f="x2"></x-n> fewer than tuned latent Adam on the same runs. Level 0 is the same Adam step with no denoiser, from a separate program with 4,000-step runs (open
+        circle).</p>
+    </details></figcaption>
+</figure>
+
+<h2 id="results"><span class="secn">4</span>How many steps does it save?</h2>
+
+<p>On fresh seeds, measured once with the targets written down before they ran, the ratio is the same.</p>
+
+<p>At every target in Figure 5 the gap stays:
+<a href="#figure-finish" data-finish="cifar10:50">a lower target</a>,
+<a href="#figure-finish" data-finish="cifar10:68">a higher one</a>, or
+<a href="#figure-finish" data-finish="svhn:83">the hardest on SVHN</a>.</p>
+
+<figure id="figure-finish" aria-labelledby="finish-title">
+  <div class="chart">
+    <h4 id="finish-title">Figure 5: Move the finish line</h4>
+    <div class="controls">
+      <span class="ctl-group"><span class="label" id="finish-runs-label">Runs</span>
+      <span role="group" aria-labelledby="finish-runs-label" id="finish-runs"></span></span>
+      <span class="ctl-group"><span class="label" id="finish-task-label">Task</span>
+      <span role="group" aria-labelledby="finish-task-label" id="finish-task"></span></span>
+      <span class="ctl-group"><span class="label" id="finish-target-label">Target</span>
+      <span role="group" aria-labelledby="finish-target-label" id="finish-target"></span></span>
+    </div>
+    <div class="plot" id="finish-plot"></div>
+  </div>
+  <figcaption><strong>At every target on all three tasks, the 300M denoiser with Adam needs at least
+    <x-n k="derived.ratio_min" f="x1"></x-n> fewer steps.</strong> Steps to the chosen target for every variant. Pick a
+    task and a target.
+    <details class="how"><summary>How this was measured</summary>
+      <p>Reporting runs: no setting of either method was chosen on them (the 60% target of the held-out tasks was
+        picked after seeing them, Appendix B). Fresh runs: measured once, with the targets written down before they ran.
+        50 runs on CIFAR-10, 32 on SVHN, 32 tasks from the held-out classes; fresh targets: CIFAR-10 50–68%, held-out classes
+        50–63%; on SVHN the two sets are the same runs. On the fresh runs tuned latent Adam was run with averaging 0.98 and 0.99, and at every target
+        the better of the two counts. Outlined bars: the fixed-length step and latent Adam without averaging.</p>
+    </details></figcaption>
+</figure>
+
+<p>On tasks built from the held-out classes it needs
+<a href="#figure-finish" data-finish="heldout:60"><x-n k="results.fresh.heldout.rows.ours_300_adam.against_bar.test.60.ratio" f="x1"></x-n>
+fewer steps</a>, on SVHN, house numbers, <x-n k="results.tasks.svhn.rows.ours_300_adam.against_bar.test.66.ratio" f="x1"></x-n>.
+On SVHN we tuned latent Adam anew and left our method as it was.</p>
+
+<p>Then we went to <x-n k="derived.other_count" f="word"></x-n> more datasets that neither the zoo nor the denoiser has
+ever seen: latent Adam tuned for each of them, ours left exactly as on CIFAR-10.</p>
+
+<figure id="figure-other" aria-labelledby="other-title">
+  <div class="chart">
+    <h4 id="other-title">Figure 6: New datasets, no tuning</h4>
+    <div class="other-grid" id="other-plots"></div>
+  </div>
+  <figcaption><strong id="other-lead"></strong> One panel per dataset (blue: through the denoiser, orange: tuned latent
+    Adam), and the target.
+    <details class="how"><summary>How this was measured</summary>
+      <p>Written down before the runs (seeds 9001–9032, 3,000 steps). Tuned latent Adam was tuned on each dataset (step and
+        averaging, on seeds 3001–3016); our method keeps the settings of CIFAR-10. Targets: tuned latent Adam's test accuracy
+        after 300, 1,000 and 3,000 steps, rounded down; the panel shows the middle one. At
+        every target tuned latent Adam counts with the better of its two rows, with and without averaging. Grey images are
+        28×28 pixels padded to 32×32; EuroSAT photos are halved to 32×32.</p>
+    </details></figcaption>
+</figure>
+
+<p>Is the gain just a missing schedule? We gave both methods a cosine decay of the step over fixed budgets and compared
+the ends of complete runs, a second, independent measure of the same gain. Given twice as many steps, tuned latent Adam
+ends lower in all <x-n k="results.budget.reporting.twice.length" f="word"></x-n> pairs of budgets:</p>
+
+<figure id="figure-budget" aria-labelledby="budget-title">
+  <div class="chart">
+    <h4 id="budget-title">Figure 7: A fixed budget of steps</h4>
+    <div class="plot" id="budget-plot"></div>
+  </div>
+  <figcaption><strong>With twice the steps, tuned latent Adam ends below the run through the denoiser.</strong> Test
+    accuracy at the end of complete runs of a given length, each with a cosine decay of the step to zero. Dotted lines
+    carry each blue point to twice its budget.
+    <details class="how"><summary>How this was measured</summary>
+      <p>Mean of the <x-n k="results.budget.reporting.runs" f="int"></x-n> reporting runs (seeds
+        <x-n k="results.budget.reporting.seeds" f="text"></x-n>); whiskers, ±2 standard errors. The step sizes were
+        chosen on the exploration runs and are the same at every budget: <x-n k="results.budget.reporting.step.bar" f="f2"></x-n>
+        for tuned latent Adam, whose rows with and without averaging both ran and the better counts, and Adam step
+        <x-n k="results.budget.reporting.step.ours" f="f3"></x-n> through the denoiser (the exploration runs are in
+        Appendix B).</p>
+    </details></figcaption>
+</figure>
+
+<h2 id="every-step"><span class="secn">5</span>Not an initializer</h2>
+
+<p><strong>Is the denoiser just a smart starting point?</strong> Take it out partway and let latent Adam finish
+the run from the current network. <span id="off-sentence"></span></p>
+
+<figure id="figure-off" aria-labelledby="off-title" data-needs="results.off_at">
+  <div class="chart">
+    <h4 id="off-title">Figure 8: Take the denoiser out</h4>
+    <div class="plot" id="off-rows"></div>
+    <div class="plot" id="off-plot"></div>
+    <p class="off-pick" id="off-pick"></p>
+  </div>
+  <figcaption><strong id="off-lead"></strong> Top: steps to 66% for each step at which the denoiser goes out; bottom:
+    median accuracy, a dot where it goes out. Hover or click a row to pick its curve.
+    <details class="how"><summary>How this was measured</summary>
+      <p id="off-how"></p>
+    </details></figcaption>
+</figure>
+
+<p><span id="start-sentence"></span> The guess itself is no trained network:</p>
+
+<figure id="figure-guess" aria-labelledby="guess-title">
+  <div class="chart">
+    <h4 id="guess-title">Figure 9: What the denoiser makes of a random network</h4>
+    <div class="guess-strip" id="guess-strip"></div>
+  </div>
+  <figcaption><strong>The first guess is not a trained network; the denoiser makes it one, step by step.</strong> The 16
+    first-layer filters of one random network, 300M denoiser.
+    <details class="how"><summary>How this was measured</summary>
+      <p>Exploration seed 3001, noise level 0.4; every filter is 3×3 pixels with three colour channels, one colour scale
+        for all four blocks (grey is zero). The average zoo network is the decoder's output at the mean of the zoo's
+        latents. Accuracy on the 10,000 CIFAR-10 test images.</p>
+    </details></figcaption>
+</figure>
+
+<p>Networks pretrained with the zoo's recipe make no better start either: from them tuned latent Adam reaches the
+target later than from a random start (<a href="#appendix-b">Appendix B</a>). We then took the method apart on the
+same 50 runs as Figure 1, with both denoisers, one piece at a time:</p>
+
+<figure id="figure-parts" aria-labelledby="parts-title">
+  <div class="chart">
+    <h4 id="parts-title">Figure 10: Take it apart</h4>
+    <div class="plot" id="parts-plot"></div>
+    <div class="parts-detail">
+      <p class="what" id="parts-what"></p>
+      <p class="verdict" id="parts-verdict" aria-live="polite"></p>
+      <div class="readout flat" id="parts-readout"></div>
+    </div>
+  </div>
+  <figcaption><strong>The full method needs fewer steps than every cut-down version, with both denoisers; with
+    CIFAR-10's labels shifted it takes <x-n k="results.parts.rows.relabel_300.median" f="int"></x-n> steps, so it does not
+    rely on which output means which class.</strong> Click a row for what it changes.
+    <details class="how"><summary>How this was measured</summary>
+      <p>Reporting seeds <x-n k="results.parts.seeds" f="text"></x-n>: the same initializations and mini-batches as in
+        Figure 1. Dots: the median steps to 66% on CIFAR-10; whiskers: its 95% interval, 10,000 resamples of the runs.
+        When fewer than half of the runs reach 66% within 3,000 steps, the median is not reached and the interval has no
+        upper end. Further checks, run on the 16 exploration runs, are in Appendix B.</p>
+    </details></figcaption>
+</figure>
+
+<p>Every piece is needed. The denoiser's guess is recomputed at the current point on every step; if the gradient goes
+back through the denoiser as it responded at step 0, the run takes
+<a href="#figure-parts" data-parts="frozen_300"><x-n k="results.parts.rows.frozen_300.median" f="int"></x-n> steps
+instead of <x-n k="results.parts.rows.full_300.median" f="int"></x-n></a>: the gradient through the denoiser at the
+current point is needed all the way. Without any gradient through the denoiser the run is slower too.</p>
+
+<p><a href="https://arxiv.org/abs/2402.13144">p-diff</a> samples the parameters of trained networks from noise;
+<a href="https://arxiv.org/abs/2209.12892">G.pt</a> produces an update in one step;
+<a href="https://arxiv.org/abs/2402.18153">D2NWG</a> samples weights for a new dataset, which an ordinary optimizer then
+fine-tunes. Each hands a network over and steps aside. Ours hands over nothing: its denoiser stays in the loop on every
+step.</p>
+
+<h2 id="conclusion"><span class="secn">6</span>What next?</h2>
+
+<p>A denoiser of trained networks, kept inside an ordinary optimization loop, shortens that loop in steps on every one
+of the <x-n k="derived.task_count" f="word"></x-n> image tasks we tried, without having seen any of them<span id="conclusion-off"></span>.</p>
+
+<p>Nothing in the loop is specific to CNNs: a new architecture needs an autoencoder that covers its weights and a zoo
+of its own. Our next steps: study how the approach transfers to other architectures and how it scales, and train more
+powerful optimizers of this kind.</p>
+
+<p>Denoisers have served as priors for inverse problems for a decade, from
+<a href="https://arxiv.org/abs/1611.02862">regularization by denoising</a> to
+<a href="https://arxiv.org/abs/2209.14687">diffusion posterior sampling</a>, whose trick of passing a loss gradient back
+through the denoiser we borrow. Here the “image” is a neural network, and the “inverse problem” is training it.</p>
+
+<p id="code-sentence" hidden></p>
+
+<h2 id="acknowledgements">Acknowledgements</h2>
+
+<p>Thanks to @VasiliiBuzmakov for the compute behind this work.</p>
+
+<h2 id="citation">Citation</h2>
+<pre><code id="bibtex"></code></pre>
+
+
+<h2 id="appendix">Appendix</h2>
+
+<h3 id="appendix-a">A: The method in full</h3>
+
+<p><strong>The weights.</strong> Theta cuts the <x-n k="controls.network.weights" f="int"></x-n> weights into
+<x-n k="controls.network.chunks" f="int"></x-n> chunks and encodes each as a vector of
+<x-n k="controls.network.chunk_size" f="int"></x-n> numbers; we use its frozen decoder exactly as its authors do. A run
+starts at a random initialization \(w_0\) with reference latents \(a = \operatorname{shell}(\operatorname{enc}(w_0))\),
+where \(\operatorname{shell}\) rescales every latent vector to the norm of Theta's prior. A latent point \(z\) gives the
+weights</p>
+
+<div class="equation">\[ w(z) = w_0 + \operatorname{dec}(\operatorname{shell}(z)) - \operatorname{dec}(a), \tag{1} \]</div>
+
+<p>so at \(z = a\) the network is exactly its initialization. Latent Adam is Adam on \(z\); the authors also put the
+latents back on the shell after each of the first 1,500 steps.</p>
+
+<p><strong>The diffusion variable.</strong> For a zoo network with latents \(u\),</p>
+
+<div class="equation">\[ x_0 = \frac{u - a - m}{d}, \tag{2} \]</div>
+
+<p>where \(m\) and \(d\) are the mean and the spread of the displacement \(u - a\) over the zoo, per coordinate.</p>
+
+<p><strong>The denoiser.</strong> The forward process is variance-preserving with a cosine schedule,</p>
+
+<div class="equation">\[ x_t = \alpha(t)\, x_0 + \sigma(t)\, \varepsilon, \tag{3} \]</div>
+
+<p>with \(\alpha(t) = \cos(\pi t/2)\) and \(\sigma(t) = \sin(\pi t/2)\). The denoiser \(D\) receives a point, the noise level, the reference latents \(a\) and the position of every chunk,
+and predicts \(v = \alpha \varepsilon - \sigma x_0\); its guess of the clean point is</p>
+
+<div class="equation">\[ \hat{x}_0 = \alpha x_t - \sigma v. \tag{4} \]</div>
+
+<p><em>The 300M model</em> was trained with the squared error of \(v\) plus the task loss of the network at
+\(\hat{x}_0\) on CIFAR-100 images of the zoo task, weighted by \(\alpha^2\); it also received the task gradient at the
+noisy point and the mini-batch loss, switched off in 10% of the examples. <em>The 30M model</em> was trained
+differently from the start: the gradient was taken at the denoiser's guess, it had a memory input, half of each batch
+consisted of states of its own optimization runs with an Adam step inside, and later it was trained through 64-step
+unrolls of those runs. In this post the gradient and memory inputs of both models are always off.</p>
+
+<p><strong>One step.</strong> With the level fixed at \(t = 0.4\):</p>
+<ol>
+  <li>\(\hat{x}_0 = D(\alpha y, t)\): the variable is presented to the denoiser as if it were a noisy point; no noise is
+    added;</li>
+  <li>\(z = a + m + d \cdot \hat{x}_0\), decode the weights, compute the loss \(L\) of the task on one mini-batch of 128
+    images;</li>
+  <li>back-propagate \(L\) to \(y\) through the network, the decoder and the denoiser;</li>
+  <li>take one step on \(y\).</li>
+</ol>
+<p>The variable starts at \(y = -m/d\), the point of equation (2) that stands for \(z = a\), the initialization
+itself. Accuracy is measured on the network decoded from a running mean of the guesses \(\hat{x}_0\) (coefficient
+0.99, corrected for the start).</p>
+
+<p><strong>The two step rules.</strong> <em>Adam</em>: the usual moments 0.9 and 0.999, step 0.075 in the units of
+Theta's latents (divided by \(d\) to get the step on \(y\)). <em>Fixed length</em>: a running mean of the gradients with
+coefficient 0.9; each of the chunks of the mean is divided by its own root mean square; the step is 0.018 in the same
+units. This rule has no second moments. It is not free of scale, though: \(d\) gives every coordinate its own unit. On
+CIFAR-10 it reaches the target in
+<x-n k="results.tasks.cifar10.rows.ours_300_plain.steps.test.66.median" f="int"></x-n> steps against
+<x-n k="results.tasks.cifar10.rows.ours_300_adam.steps.test.66.median" f="int"></x-n> with Adam
+(<a href="#figure-race" data-race-line="ours_300_plain">“More lines” in Figure 1</a>).</p>
+
+<p><strong>The toy of Figure 3.</strong> Forty dots on an arc of radius 3; the denoiser is the posterior mean of a
+mixture of Gaussians of spread 0.15 centred on them, at the noise of level \(t\), presented with \(y\) as in step 1
+above (an effective noise of \(\tan(\pi t/2)\)). The loss is</p>
+
+<div class="equation">\[ \tfrac12 \left(100\, \Delta r^2 + (3\, \Delta\varphi)^2\right), \tag{5} \]</div>
+
+<p>with \(\Delta r\) the distance from the arc and \(3\,\Delta\varphi\) the distance along it from the minimum; each
+gradient gets Gaussian noise of standard deviation 1 per coordinate; 16 runs of 300 steps of plain gradient descent
+per step size. Everything is computed in the page.</p>
+
+<h3 id="appendix-b">B: Experimental setup</h3>
+
+<p><strong>The benchmark.</strong> The CNN has three 3×3 convolutions with 16, 32 and 32 channels, global average
+pooling and a linear layer, <x-n k="controls.network.weights" f="int"></x-n> weights; it is the C10-16 task of
+<a href="https://arxiv.org/abs/2409.04434">NiNo</a>, as used in the
+<a href="https://github.com/weightspacelabs/theta/blob/main/notebooks/train.ipynb">Theta notebook</a>. Mini-batches of
+128 come from 45,834 training images; the other 4,166 are never trained on and serve as validation images. Accuracy is
+checked every 10 steps on the 10,000 test images. Steps to a target: the first check at or above it; a median over runs
+is reported when more than half of the runs get there. 66% is the target of this task in the NiNo paper; Adam on the
+weights (constant step 0.003) tops out at <x-n k="baselines.long_run.best_accuracy_median" f="pct1"></x-n> after
+<x-n k="baselines.long_run.steps" f="int"></x-n> steps.</p>
+
+<p><strong>Published numbers for this task.</strong> Steps to 66% test accuracy reported in the
+<a href="https://weightspacelabs.ai/theta/#res-lopt">Theta post</a> (seeds 2000–2009), next to ours:</p>
+
+<div class="wide table-wrap">
+<table class="runs-table">
+  <thead><tr><th>Method</th><th>Steps to 66%</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>Adam on the weights</td><td><x-n k="baselines.authors.steps_to_66.adam_weights" f="int"></x-n></td><td>Theta post</td></tr>
+    <tr><td>Adam on the weights, learning rate 0.006</td><td><x-n k="baselines.authors.steps_to_66.adam_weights_lr_0_006" f="int"></x-n></td><td>Theta post</td></tr>
+    <tr><td>NiNo</td><td><x-n k="baselines.authors.steps_to_66.nino" f="int"></x-n></td><td>Theta post</td></tr>
+    <tr><td>Plain latent optimization, Theta-3B</td><td><x-n k="baselines.authors.steps_to_66.theta_3b_plain_latent" f="int"></x-n></td><td>Theta post</td></tr>
+    <tr><td>Latent Adam on the shell (the variant we tune)</td><td><x-n k="baselines.authors.steps_to_66.theta_latent_shell" f="int"></x-n></td><td>Theta post</td></tr>
+    <tr><td>Latent Adam on the shell, our reproduction, seeds 2001–2010</td><td><x-n k="baselines.ours.theta_latent_shell.median_steps_to_66" f="int"></x-n></td><td>this work</td></tr>
+    <tr><td>Tuned latent Adam, reporting runs</td><td><x-n k="results.tasks.cifar10.rows.bar.steps.test.66.median" f="int"></x-n></td><td>this work</td></tr>
+    <tr><td>Through the 300M denoiser, reporting runs</td><td><x-n k="results.tasks.cifar10.rows.ours_300_adam.steps.test.66.median" f="int"></x-n></td><td>this work</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The Theta post states that plain latent optimization has its rate and schedule tuned per task on separate seeds; for
+the shell variant it gives the rate 0.03 and names no schedule. NiNo's own paper reports
+<x-n k="controls.published.nino_paper.nino" f="int"></x-n> steps to 66% <em>validation</em> accuracy (Table 1) in its own
+protocol; this task is one of the four NiNo was meta-trained on
+(<x-n k="controls.published.nino_paper.in_distribution.models" f="int"></x-n> networks, Section 5.1).</p>
+
+<p><strong>Three sets of runs.</strong></p>
+
+<div class="wide table-wrap">
+<table class="runs-table">
+  <thead><tr><th>Set</th><th>Seeds</th><th>What was chosen on it</th><th>Where shown</th></tr></thead>
+  <tbody>
+    <tr><td>Exploration runs</td><td>CIFAR-10 3001–3016 (16 runs); held-out tasks 5001–5032; SVHN 3001–3016</td><td>On
+      CIFAR-10: the method, the model (the 300M checkpoint is the best of the 300M models tried), the noise level, the
+      read-out, the tuning of tuned latent Adam, the step sizes of Figure 7. On the held-out tasks: the Adam step and the
+      fixed step length. On SVHN: tuned latent Adam's step and averaging only.</td><td>Figure 4, the checks on the exploration runs
+      and the fixed budgets in this appendix</td></tr>
+    <tr><td>Reporting runs</td><td>CIFAR-10 <x-n k="results.tasks.cifar10.seeds" f="text"></x-n>; held-out tasks
+      <x-n k="results.tasks.heldout.seeds" f="text"></x-n>; SVHN <x-n k="results.tasks.svhn.seeds" f="text"></x-n></td>
+      <td>The 60% target of the held-out tasks, picked after seeing these runs (few runs of tuned latent Adam reach 66% there).
+      Nothing on CIFAR-10 or SVHN.</td>
+      <td>Figure 1 (CIFAR-10, SVHN), Figures 5, 7, 8 and 10</td></tr>
+    <tr><td>Fresh runs</td><td>CIFAR-10 <x-n k="results.fresh.cifar10.seeds" f="text"></x-n>; held-out tasks
+      <x-n k="results.fresh.heldout.seeds" f="text"></x-n></td><td>Nothing; measured once, with the targets written down
+      before</td><td>Figure 1 (held-out classes), Figure 5</td></tr>
+    <tr><td>New datasets</td><td>MNIST, Fashion-MNIST, KMNIST, EuroSAT: 9001–9032</td><td>Nothing for our method;
+      latent Adam was tuned on seeds 3001–3016 of each dataset</td><td>Figure 6</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p><strong>Settings and where they were chosen.</strong> The noise level 0.4 and the read-out (the running mean of the
+guesses) were chosen on the CIFAR-10 exploration runs; the step sizes on the held-out exploration tasks, with both grids
+extended until the optimum was inside. The reporting and fresh
+held-out tasks use the same twenty classes and test images as the exploration tasks.</p>
+
+<p><strong>Fixed budgets on the exploration runs.</strong> <span id="budget-grid"></span></p>
+
+<p><strong>The headline on fresh runs.</strong> The protocol (model, settings, targets, and tuned latent Adam run with averaging
+0.98 and 0.99, the better counting at every target) was written down before the fresh runs. On CIFAR-10 they give
+<x-n k="results.fresh.cifar10.rows.ours_300_adam.steps.test.66.median" f="int"></x-n> steps against
+<x-n k="results.fresh.cifar10.rows.bar.steps.test.66.median" f="int"></x-n>, a ratio of
+<x-n k="results.fresh.cifar10.rows.ours_300_adam.against_bar.test.66.ratio" f="x2"></x-n> (95% interval
+<x-n k="results.fresh.cifar10.rows.ours_300_adam.against_bar.test.66.ratio_interval" f="range2"></x-n>); the reporting
+runs give <x-n k="results.tasks.cifar10.rows.ours_300_adam.against_bar.test.66.ratio" f="x2"></x-n>
+(<x-n k="results.tasks.cifar10.rows.ours_300_adam.against_bar.test.66.ratio_interval" f="range2"></x-n>). Intervals are
+over the runs of one task.</p>
+
+<p><strong>Targets.</strong> On the held-out tasks the mean accuracy through the denoiser peaks around step <x-n k="derived.heldout_peak.step" f="int"></x-n> and ends
+<x-n k="derived.heldout_peak.drop_mean" f="f0"></x-n> point lower; tuned latent Adam reaches
+<x-n k="results.tasks.heldout.rows.bar.accuracy.2000" f="pct1"></x-n> by step 2,000 and holds it. The SVHN targets were
+fixed before the comparison: 66%, and tuned latent Adam's accuracy after 300, 1,000 and 3,000 steps, rounded down (20%, 64%,
+83%). After 3,000 steps on SVHN our method has <x-n k="results.tasks.svhn.rows.ours_300_adam.accuracy.3000" f="pct1"></x-n>,
+tuned latent Adam <x-n k="results.tasks.svhn.rows.bar.accuracy.3000" f="pct1"></x-n>.</p>
+
+<p><strong>The fixed-length step.</strong> On the reporting runs it needs
+<x-n k="results.tasks.cifar10.rows.ours_300_plain.steps.test.66.median" f="int"></x-n> steps on CIFAR-10 and
+<x-n k="results.tasks.svhn.rows.ours_300_plain.steps.test.66.median" f="int"></x-n> on SVHN, against
+<x-n k="results.tasks.svhn.rows.ours_300_adam.steps.test.66.median" f="int"></x-n> with Adam there; over all targets its
+ratio to tuned latent Adam is <x-n k="derived.ratio_range_plain" f="xrange"></x-n>. Without the denoiser the same rule
+is slower than tuned latent Adam (checks on the exploration runs, below).</p>
+
+<p><strong>Tuned latent Adam.</strong> The authors' latent optimization: Adam on the latents, put back on the shell for the
+first 1,500 steps. Our tuning on the CIFAR-10 exploration runs: learning rates 0.04, 0.05, 0.065 and 0.08, with no
+averaging or a running average of the latents with coefficient 0.98, 0.99 or 0.995, and for the two smaller rates also
+0.9, 0.95 and 0.97 (<x-n k="controls.baseline_grid.settings" f="int"></x-n> settings); the best, 0.05 with 0.98, lies
+inside the grid. Without averaging the same rate needs
+<x-n k="results.tasks.cifar10.rows.bar_plain.steps.test.66.median" f="int"></x-n> steps. On SVHN and on each new
+dataset tuned latent Adam was tuned separately (learning rates 0.0125 to 0.08); our method was not. Adam's first-moment
+coefficient was swept from 0 to 0.97 for tuned latent Adam and for our method with the 30M model: flat around 0.8–0.9 for
+both, so both keep 0.9. A schedule is tested in Figure 7. Not tuned for either method: Adam's second moment and epsilon,
+weight decay, the 1,500 steps on the shell.</p>
+
+<p><strong>After the denoiser is taken out.</strong> <span id="off-appendix"></span></p>
+
+<p><strong>The zoo.</strong> Every network is the benchmark CNN trained by latent optimization for 4,000 steps (learning
+rate 0.03, a cosine decay over the last quarter) on its own ten-label task built from CIFAR-100 classes 0–79. One
+CIFAR-100 training photo that nearly duplicates a CIFAR-10 photo is excluded from the zoo's tasks (three more such pairs
+involve CIFAR-100 test photos, which the zoo never trains on); networks that stay at chance are dropped.</p>
+
+<p><strong>The denoisers.</strong> Transformers over the chunks. The 300M model has
+<x-n k="controls.cost.training.parameters_millions" f="int"></x-n> million parameters (width
+<x-n k="controls.cost.training.width" f="int"></x-n>, <x-n k="controls.cost.training.blocks" f="int"></x-n> blocks) and
+was trained for <x-n k="controls.cost.training.checkpoint_step" f="int"></x-n> updates in
+<x-n k="controls.cost.training.hours" f="f1"></x-n> hours, on a zoo folder of
+<x-n k="controls.cost.training.zoo_files.networks" f="int"></x-n> networks. The 30M model has
+<x-n k="controls.cost.training.parameters_millions_30" f="int"></x-n> million parameters (width
+<x-n k="controls.cost.training.width_30" f="int"></x-n>, <x-n k="controls.cost.training.blocks_30" f="int"></x-n> blocks)
+and was trained for <x-n k="controls.cost.training.hours_30" f="f1"></x-n> hours on a zoo of
+<x-n k="controls.cost.training.zoo_networks_30" f="int"></x-n> networks, with the second stage described in
+<a href="#appendix-a">Appendix A</a>. On the exploration runs we tried, for the new method,
+<x-n k="controls.method_search.text" f="text"></x-n>: at least <x-n k="controls.method_search.at_least_models" f="int"></x-n>
+models and fine-tunings, besides noise levels, read-outs and step sizes; tuned latent Adam got
+<x-n k="controls.method_search.baseline_settings" f="int"></x-n> settings.<span id="models-link"></span></p>
+
+<p><strong>The other tasks.</strong> Held-out tasks: ten labels built from CIFAR-100 classes 80–99, accuracy on the test
+images of those classes. SVHN: 73,257 training images, of which the last twelfth serves as validation images, and
+26,032 test images. New datasets (Figure 6): MNIST, Fashion-MNIST and KMNIST, grey 28×28 images padded to 32×32 with the
+channel repeated three times, their own train and test splits; EuroSAT, 27,000 satellite photos halved to 32×32, the last
+4,500 of a fixed permutation as test images. Networks, mini-batches and initializations as on CIFAR-10.</p>
+
+<p><strong>The plan we started from.</strong> A reverse process with the task gradient as an extra input of every
+reverse step: a ten times longer chain ends at the same accuracy, far below 66%. The best repair was a hybrid, an Adam
+step followed by a denoising correction: with the 30M model it reaches 66% in
+<x-n k="controls.hybrid.final_test" f="int"></x-n> steps on the reporting runs, and
+<x-n k="controls.hybrid.final_test_without_gradient" f="int"></x-n> with the denoiser's gradient input switched off,
+against <x-n k="results.tasks.cifar10.rows.bar.steps.test.66.median" f="int"></x-n> for tuned latent Adam.</p>
+
+<p><strong>The pretrained start.</strong> 16 networks trained with the zoo's recipe on tasks from classes 0–79, then
+tuned latent Adam on CIFAR-10 from them (exploration seeds <x-n k="results.pretrained_start.seeds" f="text"></x-n>),
+step 0.03, 0.05 or 0.08, averaging 0.98, a new last layer trained at once or alone first:
+<x-n k="results.pretrained_start.cells" f="int"></x-n> settings. The fastest reaches 66% later than tuned latent Adam
+from a random start on the same runs (checks on the exploration runs, below). After 300 steps the highest
+accuracy among the six settings is <x-n k="results.pretrained_start.best_accuracy_300" f="pct1"></x-n> (the fastest
+setting has <x-n k="results.pretrained_start.best_cell_accuracy_300" f="pct1"></x-n>), from a random start
+<x-n k="results.pretrained_start.random_start_accuracy_300" f="pct1"></x-n>.</p>
+
+<p><strong>Checks on the exploration runs.</strong> Pieces of the method tested on the 16 exploration runs only, each
+against a reference measured on the same runs, and the earlier first-guess runs of the 300M model on the reporting runs,
+continued by latent Adam without the return to the shell.</p>
+<div class="wide table-wrap" id="parts-table"></div>
+
+<p><strong>Other architectures.</strong> The same 300M denoiser, with no zoo of these architectures, on networks
+<x-n k="derived.gpt2_times" f="f0"></x-n> and <x-n k="derived.vit_times" f="f0"></x-n> times larger than our CNN. GPT-2:
+<x-n k="controls.did_not_work.gpt2.weights" f="int"></x-n> weights, character-level Shakespeare,
+<x-n k="controls.did_not_work.gpt2.runs" f="int"></x-n> runs of 3,000 steps; loss on held-out text at the end
+<x-n k="controls.did_not_work.gpt2.loss_3000.through" f="f3"></x-n> through the denoiser and
+<x-n k="controls.did_not_work.gpt2.loss_3000.latent_adam" f="f3"></x-n> for latent Adam (standard error of the paired
+difference <x-n k="controls.did_not_work.gpt2.diff_through_minus_latent.3000.1" f="f3"></x-n>); after 300 steps the loss
+of latent Adam is lower by <x-n k="controls.did_not_work.gpt2.diff_through_minus_latent.300.0" f="f3"></x-n> ±
+<x-n k="controls.did_not_work.gpt2.diff_through_minus_latent.300.1" f="f3"></x-n>. ViT-Tiny:
+<x-n k="controls.did_not_work.vit.weights" f="int"></x-n> weights, CIFAR-10,
+<x-n k="controls.did_not_work.vit.runs" f="int"></x-n> runs; test accuracy after
+<x-n k="controls.did_not_work.vit.steps" f="int"></x-n> steps <x-n k="controls.did_not_work.vit.accuracy.through.0" f="f1"></x-n>
+± <x-n k="controls.did_not_work.vit.accuracy.through.1" f="f1"></x-n>% through the denoiser,
+<x-n k="controls.did_not_work.vit.accuracy.latent_adam.0" f="f1"></x-n> ±
+<x-n k="controls.did_not_work.vit.accuracy.latent_adam.1" f="f1"></x-n>% for latent Adam and
+<x-n k="controls.did_not_work.vit.accuracy.adam_weights.0" f="f1"></x-n> ±
+<x-n k="controls.did_not_work.vit.accuracy.adam_weights.1" f="f1"></x-n>% for Adam on the weights with a constant step;
+after 300 steps latent Adam is ahead, <x-n k="controls.did_not_work.vit.accuracy.latent_adam_300" f="pct1"></x-n>
+against <x-n k="controls.did_not_work.vit.accuracy.through_300" f="pct1"></x-n>. The best step of each method lies
+inside its grid.</p>
+
+<p><strong>Fine-tuning the denoiser.</strong> Of three fine-tunings of the 300M denoiser on states of its own runs,
+one reached 66% sooner than the original on the exploration runs and two later. Every number in the post uses the
+original denoiser.</p>
+
+<p><strong>Step time.</strong> On an idle <x-n k="controls.cost.gpu" f="text"></x-n>, for one network: latent Adam
+<x-n k="controls.cost.ms_latent.0" f="ms"></x-n> per step, through the 300M denoiser
+<x-n k="controls.cost.ms_300.0" f="ms"></x-n>, through the 30M one <x-n k="controls.cost.ms_30.0" f="ms"></x-n>; with 50
+networks in one batch, per step of the whole batch, <x-n k="controls.cost.ms_latent.1" f="ms"></x-n>,
+<x-n k="controls.cost.ms_300.1" f="ms"></x-n> and <x-n k="controls.cost.ms_30.1" f="ms"></x-n>. On one network the run
+to 66% on CIFAR-10 takes <x-n k="derived.seconds_ours" f="s0"></x-n> through the 300M denoiser and
+<x-n k="derived.seconds_bar" f="s0"></x-n> for tuned latent Adam: the gain of this post is in steps.</p>
+
+<p><strong>Preparation.</strong> The zoo of the 300M model, <x-n k="controls.cost.training.zoo_files.networks" f="int"></x-n>
+networks of 4,000 steps at <x-n k="controls.cost.training.zoo_networks_per_gpu_hour_range" f="intrange"></x-n> networks
+per hour on one H100, took <x-n k="derived.zoo_gpu_hours" f="intrange"></x-n> GPU-hours. The 300M denoiser trained for
+<x-n k="controls.cost.training.hours" f="f1"></x-n> hours; its launch describes
+<x-n k="controls.cost.training.gpus" f="int"></x-n> GPUs, its checkpoint records
+<x-n k="controls.cost.training.world_size" f="int"></x-n> processes.</p>
+
+<p><strong>Larger networks and Theta.</strong> We tried four models from Hugging Face; one (pythia-14m) has two tensors
+Theta does not cover. For the other three, Theta-200M's reconstruction has a loss close to or above that of a uniform
+guess; the larger Theta-1B and Theta-3B were not tried.</p>
+
+<div class="wide table-wrap">
+<table id="table-population"></table>
+</div>
+<p class="note" id="population-note">Loss in nats on each model's own task. Reconstructed:
+decode(shell(encode(weights))).</p>
+
+<p><strong>Where the numbers come from.</strong> Every measured number in the text and the figures is filled in by
+the page from its data files. Curves, steps, ratios and intervals are computed from the saved accuracy curves of every
+run by <code>build_data.py</code>; the numbers of Figure 4, the checks on the exploration runs, the other architectures and
+the step times are typed from the experiment logs into <code>data/controls.json</code>, each entry with its source;
+published numbers come from <code>data/baselines.json</code>. The toy of Figure 3 is computed in the page.</p>
+
+<p id="code-programs" hidden></p>
+
+<h3 id="appendix-c">C: Sources</h3>
+<ul class="refs">
+  <li>Knyazev, Lutz, Falk, Jin, Asefaw, Meynent, Grävinghoff, Ettling, Tzevelekakis, Städeli, Borth,
+    <a href="https://weightspacelabs.ai/theta/">Theta: A Foundation Model of Neural Networks</a>, Weight Space Labs: Blog,
+    December 8, 2026, https://weightspacelabs.ai/theta/.</li>
+  <li>Knyazev et al., <a href="https://arxiv.org/abs/2409.04434">Accelerating Training with Neuron Interaction and Nowcasting Networks</a> (NiNo).</li>
+  <li>Peebles et al., <a href="https://arxiv.org/abs/2209.12892">Learning to Learn with Generative Models of Neural Network Checkpoints</a> (G.pt).</li>
+  <li>Wang et al., <a href="https://arxiv.org/abs/2402.13144">Neural Network Diffusion</a> (p-diff).</li>
+  <li>Soro et al., <a href="https://arxiv.org/abs/2402.18153">Diffusion-Based Neural Network Weights Generation</a> (D2NWG; sampled weights fine-tuned, sections 4.2–4.4).</li>
+  <li>Romano et al., <a href="https://arxiv.org/abs/1611.02862">The Little Engine that Could: Regularization by Denoising (RED)</a>.</li>
+  <li>Chung et al., <a href="https://arxiv.org/abs/2209.14687">Diffusion Posterior Sampling for General Noisy Inverse Problems</a>.</li>
+</ul>
+
+
+<div class="post-foot">
+  <p id="status-line">The code, the data files behind every figure and the denoiser weights are not public yet.</p>
+  <p>Text and figures: <x-n k="meta.license_text" f="text"></x-n></p>
+</div>
+
+<nav class="side-contents" id="side-contents" aria-label="Contents"></nav>
+<script>document.body.appendChild(document.getElementById("side-contents"));</script>
+
+<script>window.BLOG_ASSETS = "/assets/posts/diffusion-and-optimization/";</script>
+<script src="/assets/katex/katex.min.js"></script>
+<script src="/assets/katex/auto-render.min.js"></script>
+<script src="/assets/posts/diffusion-and-optimization/data/bundle.js"></script>
+<script src="/assets/posts/diffusion-and-optimization/js/charts.js"></script>
+<script src="/assets/posts/diffusion-and-optimization/js/article.js"></script>
