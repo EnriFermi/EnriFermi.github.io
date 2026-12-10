@@ -1,0 +1,73 @@
+# Site settings. Restart `jekyll serve` after editing this file.
+title: Mikhail Akhtyrchenko
+tagline: Blog
+description: >-
+  Blog of Mikhail Akhtyrchenko: local intrinsic dimension, generative models,
+  neural-network weights, artificial life.
+url: https://enrifermi.github.io
+baseurl: ""
+lang: en
+timezone: Europe/Berlin
+
+author:
+  name: Mikhail Akhtyrchenko
+  role: MSc Student at Constructor University
+  photo: /assets/img/profile.jpg     # square portrait for the About page (hidden if the file is missing)
+  email: aht.misha@gmail.com         # "Email" link on About
+  github: EnriFermi
+  linkedin: mikhail-akhtyrchenko
+  # telegram: enrifermi             # not shown (Email instead, by request)
+  scholar: s5NoifQAAAAJ              # Google Scholar user id (the part after ?user=)
+  twitter: enrifermix                # X (Twitter) handle
+  cv: /assets/cv.pdf                 # the CV link appears only when this file exists
+
+twitter:            # for link previews on X
+  username: enrifermix
+
+nav:
+  - title: Blog
+    url: /
+  - title: About
+    url: /about/
+
+markdown: kramdown
+highlighter: rouge
+kramdown:
+  input: GFM
+  math_engine: mathjax   # kramdown emits \( \) and \[ \]; KaTeX renders them in the browser
+  syntax_highlighter: rouge
+  hard_wrap: false
+  auto_ids: true
+
+permalink: /:year/:title/
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+feed:
+  path: feed.xml
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+      math: true
+      cite: true
+  - scope:
+      path: ""
+      type: drafts
+    values:
+      layout: post
+      math: true
+      cite: true
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - .jekyll-cache

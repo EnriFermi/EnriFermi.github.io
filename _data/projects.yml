@@ -1,0 +1,10 @@
+- title: Local intrinsic dimension with pretrained generative models
+  text: Estimating the number of independent directions that describe data near a point, including non-Gaussian perturbation kernels. Ongoing; provisional topic of my Master's thesis.
+  code: https://github.com/EnriFermi/lid-repo
+
+- title: Weight VAE
+  text: Encodes linear layers of different sizes into fixed-size codes and reconstructs their weights. The codes classify layer types, datasets and models on unseen models better than random representations.
+  code: https://github.com/EnriFermi/diffusion-meta-opt
+
+- title: Block-based extension of categorical flow representation
+  code: https://github.com/EnriFermi/cfm-text-distillation-smiles-2026

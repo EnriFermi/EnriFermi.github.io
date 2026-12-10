@@ -1,0 +1,74 @@
+---
+layout: default
+---
+{% assign photo = site.static_files | where: "path", site.author.photo | first %}
+<div class="about">
+  <aside>
+    {% if photo %}
+    <a href="{{ site.author.photo | relative_url }}"><img class="avatar" src="{{ site.author.photo | relative_url }}" alt="profile photo"></a>
+    {% endif %}
+    <div class="name">{{ site.author.name }}</div>
+    <div class="role">{{ site.author.role }}</div>
+    <nav class="links">{% include about-links.html %}</nav>
+  </aside>
+
+  <div class="about-main">
+    <section id="bio">
+      <h2>Bio</h2>
+      {{ content }}
+    </section>
+
+    {% if site.data.news.size > 0 %}
+    <section id="updates">
+      <h2>Updates</h2>
+      <ul class="updates-list">
+        {% for item in site.data.news %}
+        <li><span class="update-date">{{ item.date }}</span><span class="update-text">{{ item.text | markdownify | remove: "<p>" | remove: "</p>" | strip }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    {% if page.interests %}
+    <section id="interests">
+      <h2>Research Interests</h2>
+      <p>{{ page.interests }}</p>
+    </section>
+    {% endif %}
+
+    {% if site.data.publications.size > 0 %}
+    <section id="publications">
+      <h1>Publications</h1>
+      <div class="pub-list">
+        {% for pub in site.data.publications %}
+        <article class="pub">
+          <div class="pub-title">{{ pub.title }}</div>
+          <div class="pub-meta">
+            {% for a in pub.authors %}{% if a == site.author.name %}<strong>{{ a }}</strong>{% else %}{{ a }}{% endif %}{% unless forloop.last %} | {% endunless %}{% endfor %}
+          </div>
+          <div class="venue">
+            {{ pub.venue }}{% if pub.links %} |
+            {% for l in pub.links %}<a href="{{ l[1] }}" target="_blank" rel="noopener">{% case l[0] %}{% when "arxiv" %}arXiv{% when "pdf" %}PDF{% when "code" %}Code{% when "project" %}Project Page{% when "blog" %}Blogpost{% else %}{{ l[0] | capitalize }}{% endcase %}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if site.data.projects.size > 0 %}
+    <section id="projects">
+      <h2>Projects</h2>
+      <div class="pub-list">
+        {% for p in site.data.projects %}
+        <article class="pub">
+          <div class="pub-title">{{ p.title }}</div>
+          {% if p.text %}<div class="pub-meta">{{ p.text }}</div>{% endif %}
+          {% if p.code %}<div class="venue"><a href="{{ p.code }}" target="_blank" rel="noopener">Code</a></div>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>

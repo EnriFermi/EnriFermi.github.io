@@ -1,0 +1,37 @@
+---
+layout: default
+---
+{% assign words = content | number_of_words %}
+{% assign minutes = words | divided_by: 220 | plus: 1 %}
+<article class="column post">
+  <h1 class="post-title">{{ page.title }}</h1>
+  <p class="post-meta">
+    <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time> · {{ minutes }} min read
+    {% if page.tags.size > 0 %} · {% for t in page.tags %}<a href="{{ '/tags/' | relative_url }}#{{ t | slugify }}">{{ t }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}{% endif %}
+  </p>
+
+  <div class="prose">
+    {{ content }}
+  </div>
+
+  {% if page.cite %}
+  {% capture bib_key %}{{ site.author.name | split: " " | last | downcase }}{{ page.date | date: "%Y" }}{{ page.slug | split: "-" | first }}{% endcapture %}
+  <section class="cite">
+    <h2>Cite</h2>
+    <div class="bib-box">
+      <button class="copy" type="button" data-copy="post-bib">Copy</button>
+<pre id="post-bib">@misc{{ "{" }}{{ bib_key }},
+  author       = {{ "{" }}{{ site.author.name | split: " " | last }}, {{ site.author.name | split: " " | first }}},
+  title        = {{ "{" }}{{ page.title | escape }}},
+  year         = {{ "{" }}{{ page.date | date: "%Y" }}},
+  howpublished = {\url{{ "{" }}{{ page.url | absolute_url }}}}
+}</pre>
+    </div>
+  </section>
+  {% endif %}
+
+  <nav class="post-nav" aria-label="More posts">
+    {% if page.previous %}<a href="{{ page.previous.url | relative_url }}">← {{ page.previous.title }}</a>{% else %}<span></span>{% endif %}
+    {% if page.next %}<a class="next" href="{{ page.next.url | relative_url }}">{{ page.next.title }} →</a>{% endif %}
+  </nav>
+</article>

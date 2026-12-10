@@ -1,0 +1,12 @@
+---
+layout: default
+---
+<div class="column">
+  {% if site.posts.size > 0 %}
+  <ul class="post-list">
+    {% for post in site.posts %}{% include post-item.html post=post %}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">No posts yet.</p>
+  {% endif %}
+</div>

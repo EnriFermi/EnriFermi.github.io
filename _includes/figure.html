@@ -1,0 +1,7 @@
+{%- comment -%}
+Usage: {% include figure.html src="/assets/posts/my-post/fig.png" alt="..." caption="Markdown *is* allowed." width="80%" %}
+{%- endcomment -%}
+<figure{% if include.class %} class="{{ include.class }}"{% endif %}>
+  <img src="{{ include.src | relative_url }}" alt="{{ include.alt | default: include.caption | strip_html | escape }}" loading="lazy"{% if include.width %} style="width: {{ include.width }}"{% endif %}>
+  {% if include.caption %}<figcaption>{{ include.caption | markdownify | remove: "<p>" | remove: "</p>" | strip }}</figcaption>{% endif %}
+</figure>

@@ -1,0 +1,19 @@
+<header class="site-header">
+  <div class="bar">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      <span class="brand-mark"><img src="{{ '/assets/img/logo.png' | relative_url }}" alt="" width="26" height="26"></span>
+      <span class="brand-name">{{ site.author.name }}</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      {% for item in site.nav %}
+        {% assign current = false %}
+        {% if item.url == "/" %}
+          {% unless page.url contains "/about/" %}{% assign current = true %}{% endunless %}
+        {% elsif page.url contains item.url %}
+          {% assign current = true %}
+        {% endif %}
+        <a href="{{ item.url | relative_url }}"{% if current %} aria-current="page"{% endif %}>{{ item.title }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</header>

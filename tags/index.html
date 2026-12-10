@@ -1,0 +1,12 @@
+---
+layout: page
+title: Tags
+---
+{% assign tags = site.tags | sort %}
+{% if tags.size == 0 %}<p class="empty">No tags yet.</p>{% endif %}
+{% for tag in tags %}
+<h2 id="{{ tag[0] | slugify }}">{{ tag[0] }}</h2>
+<ul class="post-list">
+  {% for post in tag[1] %}{% include post-item.html post=post %}{% endfor %}
+</ul>
+{% endfor %}
