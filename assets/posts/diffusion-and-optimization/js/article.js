@@ -1174,31 +1174,19 @@ function figureOff() {
     ? "The longer the denoiser stays in the loop, the sooner the target."
     : "Steps to 66% when the denoiser is taken out after a given step.";
 
-  // The continuation after the hand-over, from the file names: tuned latent Adam itself (shell return, read-out) or not.
-  const rows = ks.map((K) => off.rows[K]);
-  const allShell = rows.every((r) => r.shell);
+  // The continuation after the hand-over. For every K it is the better of two kinds on the exploration runs: tuned
+  // latent Adam itself (put back on the shell for its first 1,500 steps, its read-out) or latent Adam without that
+  // return; the kind, the step and the warm-up of each row come from its file name.
   const tuning = get("controls.off_at_shell_tuning");
-  // what the continuation shares with tuned latent Adam and where it differs, from the settings of the rows
-  const tuned = get("controls.baseline_grid.chosen");
-  const warm = rows.some((r) => r.warm);
-  const sameStep = rows.every((r) => r.lr === tuned.step), sameMean = rows.every((r) => r.mean === tuned.averaging);
-  const continuation = (allShell
-    ? "After the hand-over the run is latent Adam as tuned latent Adam runs it: put back on the shell for the first 1,500 steps"
-    : "After the hand-over latent Adam runs without the return to the shell that tuned latent Adam uses for its first 1,500 steps") +
-    (sameMean ? `, read out through the same running mean ${tuned.averaging}` : rows.every((r) => r.mean) ? `, read out through a running mean (${[...new Set(rows.map((r) => r.mean))].join(", ")})` : "") +
-    (warm ? ", its step growing from zero over a short warm-up." : ".");
-  const chosen = allShell
-    ? ` The step and the warm-up were chosen for each K on the 16 exploration runs, by the fewest steps to 66%` +
-      (tuning && isNum(tuning.settings) ? `, among ${tuning.settings} settings.` : ".")
-    : ` The step and the warm-up were chosen on the 16 exploration runs, among ${get("controls.off_at_tuning.settings")} settings, by the fewest steps to 66% when taken out after step 100 or 400.`;
+  const chosen = "After the hand-over the run is latent Adam with an empty memory. For each K we tried two continuations on the 16 exploration runs, " +
+    "tuned latent Adam itself (put back on the shell for the first 1,500 steps, read out through its running mean) and latent Adam without that return, " +
+    "over a grid of steps and warm-ups" + (tuning && isNum(tuning.runs) ? ` (${int(tuning.runs)} settings in all, over every K)` : "") +
+    ", and report the one with the fewest steps to 66%, each once.";
   document.getElementById("off-how").textContent = `Reporting seeds ${off.seeds}, the runs of Figure 1: the first K steps are the method of the post` +
-    (ks.includes(0) ? " (K = 0: only the denoiser's first guess). " : ". ") + `${continuation}${chosen} The settings of every row are in Appendix B.`;
-  const differs = [...(sameStep ? [] : ["its step"]), ...(warm ? ["the warm-up"] : []), ...(sameMean ? [] : ["its read-out"]), ...(allShell ? [] : ["the missing return to the shell"])];
-  document.getElementById("off-appendix").textContent = continuation + chosen +
-    ` Besides its starting point it differs from tuned latent Adam ${differs.length ? `in ${differs.join(", ").replace(/, ([^,]*)$/, " and $1")}` : "in nothing"}.`;
+    (ks.includes(0) ? " (K = 0: only the denoiser's first guess). " : ". ") + `${chosen} The settings of every row are in Appendix B.`;
   // the settings of every row, one neutral line in Appendix B
-  document.getElementById("off-appendix").textContent += " Step and warm-up after the hand-over: " +
-    ks.map((K) => `K = ${int(K)}: ${off.rows[K].lr}, ${off.rows[K].warm ? `${int(off.rows[K].warm)} steps` : "none"}`).join("; ") + ".";
+  document.getElementById("off-appendix").textContent = chosen + " Step, warm-up and return to the shell after the hand-over: " +
+    ks.map((K) => `K = ${int(K)}: ${off.rows[K].lr}, ${off.rows[K].warm ? `${int(off.rows[K].warm)} steps` : "no warm-up"}, ${off.rows[K].shell ? "with the return" : "without"}`).join("; ") + ".";
 
   // The sentence of section 5 and the item of the summary lean on the latest hand-over whose interval does not overlap
   // the full method's: still slower there means the denoiser keeps saving steps late in the run.
@@ -1213,7 +1201,9 @@ function figureOff() {
     const link = make("a", null, "Figure 8");
     link.href = "#figure-off";
     tldr.append("(", link, ").");
-    document.getElementById("conclusion-off").textContent = ", and it keeps saving steps late in the run, as part of the optimizer rather than as a source of starting points";
+    // "late in the run" only when that hand-over falls in the last quarter of the full method's run
+    const how = anchor >= 0.75 * full.cell.median ? "late in the run" : "well into the run";
+    document.getElementById("conclusion-off").textContent = `, and it keeps saving steps ${how}, as part of the optimizer rather than as a source of starting points`;
   } else {
     document.getElementById("off-sentence").textContent = "Figure 8 shows the steps to 66% for each step at which the denoiser goes out.";
   }
