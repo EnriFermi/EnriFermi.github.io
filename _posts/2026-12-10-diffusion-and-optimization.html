@@ -2,9 +2,9 @@
 layout: interactive
 title: "Diffusion and optimization have more in common than meets the eye"
 description: >-
-  A small CNN reaches its target on CIFAR-10, a dataset our diffusion model of weights was never trained on, in 2.4× fewer steps than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.
+  We trained a diffusion model of network weights to act as an end-to-end optimizer. With it, a small CNN reaches its target on CIFAR-10, a dataset the model was never trained on, in 2.4× fewer steps than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.
 excerpt: >-
-  A small CNN reaches its target on CIFAR-10, a dataset our diffusion model of weights was never trained on, in 2.4× fewer steps than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.
+  We trained a diffusion model of network weights to act as an end-to-end optimizer. With it, a small CNN reaches its target on CIFAR-10, a dataset the model was never trained on, in 2.4× fewer steps than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.
 tags: [generative-models, weight-space, optimization]
 image: /assets/posts/diffusion-and-optimization/img/card.jpg      # the picture of link previews (made by social_collage.py of the post's sources)
 math: false        # the post draws its formulas itself, after its numbers are filled in
@@ -20,7 +20,8 @@ styles:
 <header class="top">
   <p class="dateline"><x-n k="meta.date" f="text"></x-n> · <x-n k="meta.authors" f="text"></x-n><span id="header-links"></span></p>
   <h1 id="title"><span class="t-diff">Diffusion</span> and <span class="t-opt">optimization</span> have more in common than meets the eye</h1>
-  <p class="tagline">A small CNN reaches its target on CIFAR-10, a dataset our diffusion model of weights was never
+  <p class="tagline">We trained a diffusion model of network weights to act as an end-to-end optimizer.
+    With it, a small CNN reaches its target on CIFAR-10, a dataset the model was never
     trained on, in <x-n k="results.tasks.cifar10.rows.ours_300_adam.against_bar.test.66.ratio" f="x1"></x-n> fewer steps
     than Adam on the same latent codes tuned for this task, with the model's denoiser kept in the training loop on every
     step. Diffusion models of weights usually generate a network and hand it over; ours never hands a network over.</p>
